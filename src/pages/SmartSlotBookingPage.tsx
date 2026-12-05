@@ -219,7 +219,7 @@ export default function SmartSlotBookingPage() {
       <SEOHead
         title="Reserve Dream Avenue Event Hall | Online Booking Concierge"
         description="Check real-time date availability, select time slots, explore curated packages, and reserve Dream Avenue Event Hall in Calicut with complete transparent pricing."
-        url="https://dreamavenue.in/booking"
+        url="https://dream-avenue.in/booking"
       />
       <Navbar />
 

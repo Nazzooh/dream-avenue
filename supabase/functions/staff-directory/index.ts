@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const defaultOrigins = ['https://dreamavenue.in', 'https://www.dreamavenue.in', 'https://dream-avenue.netlify.app', 'https://deploy-preview-3--dream-avenue.netlify.app', 'http://localhost:3000', 'http://localhost:5173'];
+const defaultOrigins = ['https://dream-avenue.in', 'https://www.dream-avenue.in', 'https://dream-avenue.netlify.app', 'https://deploy-preview-3--dream-avenue.netlify.app', 'http://localhost:3000', 'http://localhost:5173'];
 const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') || '')
   .split(',')
   .map((o) => o.trim())
