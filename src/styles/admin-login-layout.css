@@ -1,0 +1,8 @@
+.admin-login-shell { overflow: auto; }
+.admin-login-password-wrap button, .admin-login-reset { min-height: 44px; min-width: 44px; }
+@media (max-height: 699px) {
+  .admin-login-panel { padding-block: 20px; }
+  .admin-login-brand { margin-bottom: 16px; }
+  .admin-login-form { gap: 12px; }
+  .admin-login-assurance, .admin-login-reset { margin-top: 12px; }
+}

@@ -12,7 +12,7 @@ const workspaceKeys = {
 export function usePartners(search = '') { return useQuery({ queryKey: workspaceKeys.partners(search), queryFn: () => getPartners(search) }); }
 export function useAdminTasks(includeClosed = false) { return useQuery({ queryKey: workspaceKeys.tasks(includeClosed), queryFn: () => getTasks(includeClosed) }); }
 export function useWorkspaceMembers(enabled = true) { return useQuery({ queryKey: ['workspace', 'members'], queryFn: getWorkspaceMembers, enabled, staleTime: 5 * 60 * 1000 }); }
-export function useAdminActivity(enabled = true) { return useQuery({ queryKey: workspaceKeys.activity, queryFn: getActivity, enabled }); }
+export function useAdminActivity(enabled = true) { return useQuery({ queryKey: workspaceKeys.activity, queryFn: () => getActivity(), enabled }); }
 export function usePartnerReferrals() { return useQuery({ queryKey: workspaceKeys.referrals, queryFn: getPartnerReferrals }); }
 
 export function useSavePartner() {

@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  User, Mail, Phone, Users, MessageSquare, Calendar as CalendarIcon,
-  Check, AlertCircle, Loader2, Sparkles, Info, Briefcase, Droplets, Flame, Trash2
+User,Phone,Users,MessageSquare,Check,AlertCircle,Loader2,Sparkles,Info,Briefcase,Droplets
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { InlineSpinner } from './LoadingFallback';
 
 interface EnhancedBookingFormProps {
   selectedDate?: string;
@@ -31,8 +29,6 @@ interface FieldValidation {
 }
 
 export function EnhancedBookingForm({
-  selectedDate,
-  selectedSlot,
   selectedPackageId,
   selectedPackageName,
   onContinue,
@@ -177,6 +173,7 @@ export function EnhancedBookingForm({
 
   return (
     <motion.form
+      className="enhanced-booking-form"
       onSubmit={handleSubmit}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -190,7 +187,6 @@ export function EnhancedBookingForm({
         boxShadow: '0 12px 48px rgba(0, 0, 0, 0.1)',
         maxWidth: '100%',
         boxSizing: 'border-box',
-        className: 'enhanced-booking-form'
       }}
     >
       {/* Header */}
@@ -367,6 +363,7 @@ export function EnhancedBookingForm({
 
         {/* Additional Services Section */}
         <motion.div
+          className="services-section"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
@@ -375,7 +372,6 @@ export function EnhancedBookingForm({
             background: 'linear-gradient(135deg, rgba(200, 212, 107, 0.08), rgba(224, 192, 151, 0.08))',
             borderRadius: '16px',
             border: '2px solid rgba(200, 212, 107, 0.2)',
-            className: 'services-section'
           }}
         >
           <h4 style={{

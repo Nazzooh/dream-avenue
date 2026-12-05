@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { User, Mail, Phone, Users, MessageSquare, Package, Calendar, Clock, CheckCircle } from 'lucide-react';
+import { User,Mail,Phone,Users,MessageSquare,Package,Clock,CheckCircle } from 'lucide-react';
 import { CalendarView } from './CalendarView';
 import { TimeSlotSelector, TimeSlot } from './TimeSlotSelector';
 import { usePackages } from '@/hooks/usePackages';
@@ -82,7 +82,7 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
 
       console.log('Create booking payload', payload);
 
-      const { data, error } = await supabase.from('bookings').insert([payload]).select().single();
+      const { error } = await supabase.from('bookings').insert([payload]).select().single();
 
       if (error) {
         throw error;

@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Calendar, 
-  ClipboardList, 
-  MoreHorizontal 
+import {
+LayoutDashboard,
+Package,ClipboardList,
+MoreHorizontal
 } from 'lucide-react';
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { can } from '@/lib/adminPermissions';

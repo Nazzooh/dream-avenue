@@ -23,8 +23,6 @@ export const queryClient = new QueryClient({
       // refetches on mount after the one-minute freshness window.
       refetchOnMount: true,
       networkMode: 'online', // Only run queries when online
-      // Suspense mode for better loading states
-      suspense: false,
     },
     mutations: {
       retry: 0, // Don't retry mutations

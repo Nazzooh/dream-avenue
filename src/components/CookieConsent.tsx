@@ -76,6 +76,7 @@ export function CookieConsent() {
         <AnimatePresence>
             {showBanner && (
                 <motion.div
+                    className="cookie-consent-sheet"
                     initial={{ y: 100, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     exit={{ y: 100, opacity: 0 }}

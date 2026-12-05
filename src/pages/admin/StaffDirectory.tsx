@@ -6,6 +6,20 @@ import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { roleLabel, type AdminRole } from '@/lib/adminPermissions';
 import { toast } from 'sonner';
 import { AdminSelect } from '../../components/admin-v2/AdminSelect';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+
+async function staffFailure(error: unknown, fallback: string) {
+  if (error instanceof FunctionsHttpError) {
+    const response = await error.context.text().catch(() => '');
+    try {
+      const body = JSON.parse(response);
+      return (body.message || body.error || fallback) + (body.requestId ? ' (Reference ' + body.requestId + ')' : '');
+    } catch {
+      return response && !response.includes('<') ? response.slice(0, 240) : fallback;
+    }
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 type StaffMember = { id: string; full_name: string; email: string; role: AdminRole; work_started_on: string | null; portrait_url: string | null; is_active: boolean };
 const roles: AdminRole[] = ['developer', 'owner', 'manager', 'coordinator'];
@@ -20,7 +34,7 @@ export function AdminStaffDirectory() {
   const load = async () => {
     setLoading(true);
     const { data, error } = await supabase.functions.invoke('staff-directory', { body: { action: 'list' } });
-    if (error || !data?.success) toast.error(data?.error || error?.message || 'Staff directory is unavailable. Deploy the staff-directory function first.');
+    if (error || !(data?.ok ?? data?.success)) toast.error(await staffFailure(error, data?.message || data?.error || 'Staff directory is unavailable.'));
     else setMembers(data.data || []);
     setLoading(false);
   };
@@ -28,12 +42,13 @@ export function AdminStaffDirectory() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const requestedRole = form.get('role') as AdminRole;
     if (profile?.role === 'owner' && !['manager', 'coordinator'].includes(requestedRole)) { toast.error('Owners can create Managers and Coordinators only.'); return; }
     setCreating(true);
     const { data, error } = await supabase.functions.invoke('staff-directory', { body: { action: 'invite', full_name: form.get('full_name'), email: form.get('email'), role: requestedRole, work_started_on: form.get('work_started_on') } });
-    if (error || !data?.success) { toast.error(data?.error || error?.message || 'Could not send the staff invitation.'); setCreating(false); return; }
+    if (error || !(data?.ok ?? data?.success)) { toast.error(await staffFailure(error, data?.message || data?.error || 'Could not send the staff invitation.')); setCreating(false); return; }
     if (portrait && data.data?.id) {
       const extension = portrait.name.split('.').pop() || 'jpg';
       const path = `${data.data.id}/portrait.${extension}`;
@@ -42,7 +57,7 @@ export function AdminStaffDirectory() {
       else await supabase.functions.invoke('staff-directory', { body: { action: 'set_portrait', id: data.data.id, portrait_path: path } });
     }
     toast.success('Invitation sent. The staff member will set their own password securely.');
-    event.currentTarget.reset(); setPortrait(null); setCreating(false); load();
+    formElement.reset(); setPortrait(null); setCreating(false); load();
   };
 
   const availableRoles = profile?.role === 'owner' ? roles.filter((role) => role === 'manager' || role === 'coordinator') : roles;

@@ -203,7 +203,7 @@ function ensureAuthListener() {
           }
         });
       }, 0);
-    } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESH_FAILED') {
+    } else if (event === 'SIGNED_OUT') {
       clearGlobalState();
       queryClient.clear();
     }

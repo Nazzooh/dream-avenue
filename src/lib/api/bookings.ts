@@ -2,7 +2,7 @@
 import { supabase } from '@/utils/supabase/client';
 
 // Re-export confirmBooking from adminBookings
-export { confirmBooking } from '../api/adminBookings';
+export { confirmBooking } from '../../api/adminBookings';
 
 /**
  * Public booking creation payload

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CheckCircle2, AlertCircle } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ChevronLeft,ChevronRight,Calendar as CalendarIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCalendarMonth } from '@/hooks/useCalendar';
 import type { CalendarDaySlots } from '@/api/calendar';

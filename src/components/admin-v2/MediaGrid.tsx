@@ -1,5 +1,6 @@
 // src/components/admin-v2/MediaGrid.tsx
 import { MediaItem } from '@/api/media';
+import { thumbnailProps } from '@/utils/imageUtils';
 import { Check, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 interface MediaGridProps {
@@ -77,7 +78,8 @@ export function MediaGrid({
             }}
           >
             <img
-              src={item.url}
+              {...thumbnailProps(item.url, '(max-width: 767px) 44vw, 200px')}
+              width={320} height={220}
               alt={item.name}
               loading="lazy"
               className="w-full h-full object-cover block"

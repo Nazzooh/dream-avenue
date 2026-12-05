@@ -16,6 +16,10 @@ export interface NotificationItem {
   created_at: string;
   user_id: string | null;
   metadata?: any;
+  booking_data?: {
+    booking_date?: string | null;
+    guest_count?: number | null;
+  };
 }
 
 interface UseNotificationsReturn {

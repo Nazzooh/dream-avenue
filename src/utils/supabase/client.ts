@@ -20,7 +20,7 @@ if (typeof window !== 'undefined') {
   const storageKey = `sb-${projectId}-auth-token`;
   
   supabase.auth.onAuthStateChange((event) => {
-    if (event === 'TOKEN_REFRESH_FAILED' || event === 'SIGNED_OUT') {
+    if (event === 'SIGNED_OUT') {
       try {
         localStorage.removeItem(storageKey);
       } catch (_) {}

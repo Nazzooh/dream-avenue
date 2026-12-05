@@ -1,7 +1,6 @@
 import { motion } from 'motion/react';
-import { 
-  Users, Calendar, CheckCircle, TrendingUp, 
-  DollarSign, Star, Clock, Building2 
+import {
+Users,Calendar,CheckCircle,TrendingUp,Star,Clock,Building2
 } from 'lucide-react';
 import AdminLayout from '../../components/admin-v2/AdminLayout';
 import { EnhancedAnalyticsDashboard } from '../../components/admin-v2/EnhancedAnalyticsDashboard';

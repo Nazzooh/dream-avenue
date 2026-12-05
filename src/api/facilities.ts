@@ -1,6 +1,7 @@
 // src/api/facilities.ts — Facility CRUD API functions
 import { supabase } from "@/utils/supabase/client";
 import { Facility, FacilityCreate, FacilityUpdate, facilitySchema } from "../schemas/facilities";
+export type { Facility } from "../schemas/facilities";
 
 // GET all facilities - Direct Supabase
 export const getFacilities = async (includeInactive = false): Promise<Facility[]> => {

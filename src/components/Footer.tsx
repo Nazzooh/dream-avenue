@@ -1,8 +1,9 @@
-﻿import { MapPin, Phone, Mail, Facebook, Instagram, Twitter, Linkedin, Cookie, Calendar, MessageCircle } from 'lucide-react';
+import { MapPin,Phone,Mail,Cookie,Calendar,MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { revokeConsent } from './CookieConsent';
 import logoImage from '../assets/b9e63ce206aa68d0d57227942230badde2fa6a6b.png';
 import { CONTACT_INFO } from '@/constants/contact';
+
 
 export function Footer() {
   const currentYear = new Date().getFullYear();

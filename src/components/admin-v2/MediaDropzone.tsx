@@ -1,5 +1,5 @@
 // src/components/admin-v2/MediaDropzone.tsx
-import { useState, useRef, useEffect, ChangeEvent } from 'react';
+import { useCallback,useState,useRef,useEffect,ChangeEvent } from 'react';
 import { Upload, AlertCircle } from 'lucide-react';
 import { MediaUploadQueue, QueuedUploadItem } from './MediaUploadQueue';
 import { MediaItem } from '@/api/media';

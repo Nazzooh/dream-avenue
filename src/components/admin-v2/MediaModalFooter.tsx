@@ -1,5 +1,5 @@
 // src/components/admin-v2/MediaModalFooter.tsx
-import { Check, Copy, X } from 'lucide-react';
+import { Check,Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MediaModalFooterProps {

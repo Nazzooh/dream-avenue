@@ -9,11 +9,10 @@ import {
   bookingKeys,
 } from "../api/bookings";
 import {
-  adminUpdateBookingStatus,
-  adminUpdateBooking,
-  adminDeleteBooking,
-  adminCancelBooking,
-  adminTransitionBooking,
+adminUpdateBooking,
+adminDeleteBooking,
+adminCancelBooking,
+adminTransitionBooking
 } from "../api/adminBookings";
 import {
   adminGetPaginatedBookings,

@@ -3,8 +3,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import {
-  DollarSign, CalendarCheck, TrendingUp, Users,
-  Percent, BarChart3, Info
+DollarSign,CalendarCheck,TrendingUp,Users,
+Percent,Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card';
 import { Badge } from '../../ui/badge';
@@ -28,7 +28,7 @@ const containerVariants = {
 const cardVariants = {
   hidden: { opacity: 0, y: 20, scale: 0.97 },
   show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease: 'easeOut' } },
-};
+} as const;
 
 function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-IN', {

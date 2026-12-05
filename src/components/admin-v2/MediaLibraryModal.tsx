@@ -183,7 +183,7 @@ export function MediaLibraryModal({
           />
         }
       >
-        <div className="flex flex-col gap-3 min-h-0 h-full">
+        <div className="media-library-content flex flex-col gap-3 min-h-0 h-full">
           {/* Segmented Tab Switcher */}
           <div className="media-header-tabs" style={{ margin: 0 }}>
             <button
@@ -233,7 +233,7 @@ export function MediaLibraryModal({
               </div>
 
               {/* Responsive Grid */}
-              <div className="flex-1 overflow-y-auto min-h-[300px]">
+              <div className="flex-1 overflow-y-auto min-h-0">
                 <MediaGrid
                   items={filteredItems}
                   selectedUrl={activeUrl}

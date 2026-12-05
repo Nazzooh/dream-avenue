@@ -1,10 +1,10 @@
-﻿import { motion } from 'motion/react';
-import React, { Suspense, lazy } from 'react';
+import { motion } from 'motion/react';
+import { Suspense,lazy } from 'react';
 import { SEOHead } from '../components/SEOHead';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
 import { Stats } from '../components/Stats';
-import { usePublicPreferences } from '@/context/PublicPreferences';
+
 
 // Lazy load below-the-fold sections for optimized performance
 const Packages = lazy(() => import('../components/Packages').then(m => ({ default: m.Packages })));
@@ -27,9 +27,8 @@ const SectionLoader = () => (
 );
 
 export function MainWebsite() {
-  const { theme } = usePublicPreferences();
   return (
-    <div className="editorial-page public-theme min-h-screen" data-public-theme={theme} style={{ background: 'var(--hall-bg)', color: 'var(--hall-ink)' }}>
+    <div className="editorial-page public-theme min-h-screen" style={{ background: 'var(--hall-bg)', color: 'var(--hall-ink)' }}>
       {/* SEO Meta Tags */}
       <SEOHead />
 

@@ -1,6 +1,6 @@
 // src/api/availability.ts — Availability checking API functions
 import { supabase } from "@/utils/supabase/client";
-import { Availability, AvailabilityCheck, availabilitySchema, availabilityCheckSchema } from "../schemas/availability";
+import { Availability,AvailabilityCheck,availabilityCheckSchema } from "../schemas/availability";
 
 // GET availability calendar (date range)
 export const getAvailability = async (params?: {

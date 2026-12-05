@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +9,7 @@ import { AdminManualBookingModal } from './AdminManualBookingModal';
 import { AdminBlockDateDialog } from './AdminBlockDateDialog';
 import { AdminDayEventsDialog } from './AdminDayEventsDialog';
 import { AdminDateActionButtons } from './AdminDateActionButtons';
+import type { CalendarEvent } from '@/api/calendar';
 
 interface AdminDateActionModalProps {
   isOpen: boolean;
@@ -31,7 +30,7 @@ export function AdminDateActionModal({ isOpen, onClose, date }: AdminDateActionM
   const blockDateMutation = useBlockDate();
   const unblockDateMutation = useUnblockDate();
 
-  const isBlocked = events.some((event) => event.type === 'blocked' || event.title?.toLowerCase().includes('blocked'));
+  const isBlocked = events.some((event: CalendarEvent) => event.type === 'blocked' || event.title?.toLowerCase().includes('blocked'));
   const hasEvents = events.length > 0 && (events[0].bookings_count || 0) > 0;
   const eventCount = events[0]?.bookings_count || events.length;
 

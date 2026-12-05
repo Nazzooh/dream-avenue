@@ -1,7 +1,7 @@
-﻿import { motion } from 'motion/react';
-import { Sparkles, Calendar, Heart, Award, Building, Cake } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Sparkles,Calendar,Heart,Building,Cake } from 'lucide-react';
 import { AvailabilityCalendar } from './AvailabilityCalendar';
-import { usePublicPreferences } from '@/context/PublicPreferences';
+
 
 const OCCASIONS = [
   {
@@ -31,8 +31,6 @@ const OCCASIONS = [
 ];
 
 export function Events() {
-  const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
-  const revealCards = motionEnabled && desktopMotionAllowed;
   return (
     <section id="events" style={{ background: '#FAF8F5', padding: '100px 24px', borderBottom: '1px solid #E8E3DA' }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
@@ -79,7 +77,7 @@ export function Events() {
           {OCCASIONS.map((occ, idx) => (
             <motion.div className="mobile-rail-card"
               key={idx}
-              initial={revealCards ? { opacity: 0, y: 20 } : false}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}

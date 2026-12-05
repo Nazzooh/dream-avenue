@@ -1,18 +1,16 @@
 // Dream Avenue — Notification Dropdown Component
 // Displays realtime notifications with pastel luxury theme
 
-import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Bell, 
-  CheckCheck, 
-  ExternalLink, 
-  X, 
-  Wifi, 
-  WifiOff,
-  Calendar,
-  Users,
-  Clock
+import {
+Bell,
+CheckCheck,
+ExternalLink,
+X,
+Wifi,
+WifiOff,
+Calendar,
+Users
 } from 'lucide-react';
 import { NotificationItem } from '@/hooks/useNotifications';
 

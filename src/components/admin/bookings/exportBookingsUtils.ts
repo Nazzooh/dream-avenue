@@ -28,7 +28,7 @@ export function exportBookingsToCSV(bookings: Booking[], filename = 'bookings-re
     b.start_time || '',
     b.guest_count ?? '',
     b.status || '',
-    `"${(b.special_request || '').replace(/"/g, '""')}"`,
+    `"${(b.special_requests || '').replace(/"/g, '""')}"`,
     b.created_at || ''
   ]);
 

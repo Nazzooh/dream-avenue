@@ -1,5 +1,5 @@
 import { Users } from 'lucide-react';
-import { getOptimizedSupabaseUrl } from '@/utils/imageUtils';
+import { thumbnailProps } from '@/utils/imageUtils';
 import { getFacilityIcon } from './facilitiesData';
 
 interface FacilityCardProps {
@@ -44,7 +44,8 @@ export function FacilityCard({ space }: FacilityCardProps) {
       {space.image ? (
         <div style={{ position: 'relative', height: '240px', overflow: 'hidden', background: '#F4EFEB' }}>
           <img
-            src={getOptimizedSupabaseUrl(space.image, 700)}
+            {...thumbnailProps(space.image, '(max-width: 767px) 92vw, (max-width: 1023px) 45vw, 400px')}
+            width={700} height={460}
             alt={space.title}
             loading="lazy"
             style={{

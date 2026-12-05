@@ -1,5 +1,6 @@
-﻿import { motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Sun, Sunset, Moon, Clock, Check, Sparkles } from 'lucide-react';
+
 
 export type TimeSlotOption = {
   key: string;
@@ -118,7 +119,7 @@ export function SlotSelectorGrid({ selectedSlot, onSlotChange, eventType }: Slot
           gap: '12px',
         }}
       >
-        {slotsToShow.map((slot, index) => {
+        {slotsToShow.map((slot) => {
           const isSelected = selectedSlot === slot.key;
           const Icon = slot.icon;
 

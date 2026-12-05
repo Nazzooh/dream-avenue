@@ -1260,21 +1260,27 @@
 }
 
 /* Modal Grid: Touch-optimized */
+.staff-directory, .staff-invite-card, .staff-invite-form, .staff-invite-form > *,
+.media-library-content, .media-grid-card { min-width: 0; }
+.staff-invite-form :is(input, select, button) { box-sizing: border-box; max-width: 100%; }
+.admin-modal:has(.media-library-content) { width: min(100%, 960px); max-height: 92dvh; }
+.admin-modal-body:has(.media-library-content) { min-height: 0; overflow: hidden; }
+.media-library-content { height: min(55dvh, 520px); }
 .media-grid-container {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 2px;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 768px) {
   .media-grid-container {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .media-grid-container {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 14px;

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronDown, UtensilsCrossed, Palette, FileText, Sparkles, ShieldCheck, Leaf, Zap } from 'lucide-react';
-import { usePublicPreferences } from '@/context/PublicPreferences';
+import { ChevronDown,UtensilsCrossed,Palette,Sparkles,ShieldCheck,Leaf,Zap } from 'lucide-react';
 
 const faqs = [
   {
@@ -37,8 +36,6 @@ const faqs = [
 ];
 
 export function FAQ() {
-  const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
-  const revealCards = motionEnabled && desktopMotionAllowed;
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [showAll, setShowAll] = useState(false);
 
@@ -90,7 +87,7 @@ export function FAQ() {
               <motion.div
                 key={index}
                 className="faq-item"
-                initial={revealCards ? { opacity: 0, y: 15 } : false}
+                initial={false}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: index * 0.05 }}

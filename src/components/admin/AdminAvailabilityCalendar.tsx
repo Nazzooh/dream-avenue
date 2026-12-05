@@ -37,7 +37,7 @@ export function AdminAvailabilityCalendar({ onDateSelect }: AdminAvailabilityCal
   // Map events by date (day field returned by get_calendar_events RPC)
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEvent>();
-    events.forEach((event) => {
+    events.forEach((event: CalendarEvent) => {
       const dateKey = event.day || event.event_date;
       if (!dateKey) return;
       map.set(dateKey, event);

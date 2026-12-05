@@ -1,14 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Calendar, Users, Award, Star } from 'lucide-react';
+import { Calendar,Users,Award } from 'lucide-react';
 import { useLatestAnalytics } from '@/hooks/useAnalyticsAppendOnly';
 import { SatisfactionRateCard } from './SatisfactionRateCard';
-import { usePublicPreferences } from '@/context/PublicPreferences';
 
 export function Stats() {
-  const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
-  const revealCards = motionEnabled && desktopMotionAllowed;
-  const { data: latestAnalytics, isLoading } = useLatestAnalytics();
+  const { data: latestAnalytics } = useLatestAnalytics();
 
   // Animated counter states
   const [eventsCount, setEventsCount] = useState(0);
@@ -119,7 +116,7 @@ export function Stats() {
           {metrics.map((item, idx) => (
             <motion.div className="mobile-rail-card"
               key={idx}
-              initial={revealCards ? { opacity: 0, y: 20 } : false}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: idx * 0.1 }}

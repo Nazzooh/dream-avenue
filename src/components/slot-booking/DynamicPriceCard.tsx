@@ -1,5 +1,5 @@
-import { motion, AnimatePresence } from 'motion/react';
-import { TrendingDown, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface DynamicPriceCardProps {
@@ -8,7 +8,7 @@ interface DynamicPriceCardProps {
   selectedSlot: string;
 }
 
-export function DynamicPriceCard({ basePrice, discount, selectedSlot }: DynamicPriceCardProps) {
+export function DynamicPriceCard({ basePrice, selectedSlot }: DynamicPriceCardProps) {
   const [displayPrice, setDisplayPrice] = useState(basePrice);
   const finalPrice = basePrice; // Always use full price, no discount
 

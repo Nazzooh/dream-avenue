@@ -5,13 +5,15 @@ interface SkeletonProps {
   height?: string;
   borderRadius?: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export function Skeleton({ 
   width = '100%', 
   height = '20px', 
   borderRadius = 'var(--radius-md)',
-  className = '' 
+  className = '',
+  style,
 }: SkeletonProps) {
   return (
     <motion.div
@@ -24,6 +26,7 @@ export function Skeleton({
         backgroundSize: '200% 100%',
         position: 'relative',
         overflow: 'hidden',
+        ...style,
       }}
       animate={{
         backgroundPosition: ['0% 0%', '100% 0%'],
