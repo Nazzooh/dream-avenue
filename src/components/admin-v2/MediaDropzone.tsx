@@ -241,7 +241,7 @@ export function MediaDropzone({
                 e.stopPropagation();
                 fileInputRef.current?.click();
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-stone-900 font-bold text-xs sm:text-sm active:scale-95 transition-all shadow-sm min-h-[42px] cursor-pointer mt-1"
+              className="media-upload-trigger"
               style={{ background: '#B6F500' }}
             >
               <Upload size={16} />
