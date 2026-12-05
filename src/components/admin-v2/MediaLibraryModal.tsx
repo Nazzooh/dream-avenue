@@ -233,7 +233,7 @@ export function MediaLibraryModal({
               </div>
 
               {/* Responsive Grid */}
-              <div className="flex-1 overflow-y-auto min-h-0">
+              <div className="media-library-scroll">
                 <MediaGrid
                   items={filteredItems}
                   selectedUrl={activeUrl}
@@ -246,7 +246,7 @@ export function MediaLibraryModal({
               </div>
             </>
           ) : (
-            <div className="flex-1 overflow-y-auto py-2">
+            <div className="media-library-scroll media-library-upload-scroll">
               <MediaDropzone
                 onFileSelect={handleUploadFile}
                 onBatchUpload={handleBatchUpload}
