@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ReactNode, useEffect } from 'react';
-import { BrowserRouter as Router, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
@@ -65,7 +65,7 @@ export default function App() {
         <Router>
           <Suspense fallback={<LoadingFallback />}>
             <Routes>
-              <Route path="/" element={<MainWebsite />} />
+              <Route path="/" element={window.location.hostname === 'admin.dream-avenue.in' ? <Navigate to="/admin/login" replace /> : <MainWebsite />} />
               <Route path="/booking" element={<SmartSlotBookingPage />} />
               <Route path="/slot-booking" element={<SmartSlotBookingPage />} />
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
