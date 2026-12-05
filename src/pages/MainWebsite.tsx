@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Suspense,lazy } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SEOHead } from '../components/SEOHead';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
@@ -26,6 +26,21 @@ const SectionLoader = () => (
   </div>
 );
 
+function DeferredSection({ id, children }: { id: string; children: ReactNode }) {
+  const target = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(() => location.hash === '#' + id || !('IntersectionObserver' in window));
+  useEffect(() => {
+    if (visible || !target.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setVisible(true);
+    }, { rootMargin: '850px' });
+    observer.observe(target.current);
+    return () => observer.disconnect();
+  }, [visible]);
+  return visible ? <Suspense fallback={<SectionLoader />}>{children}</Suspense> :
+    <div id={id} ref={target} style={{ minHeight: 480 }} />;
+}
+
 export function MainWebsite() {
   return (
     <div className="editorial-page public-theme min-h-screen" style={{ background: 'var(--hall-bg)', color: 'var(--hall-ink)' }}>
@@ -38,29 +53,12 @@ export function MainWebsite() {
       <Stats />
 
       {/* Below-the-fold sections */}
-      <Suspense fallback={<SectionLoader />}>
-        <Facilities />
-      </Suspense>
-
-      <Suspense fallback={<SectionLoader />}>
-        <Packages />
-      </Suspense>
-
-      <Suspense fallback={<SectionLoader />}>
-        <Events />
-      </Suspense>
-
-      <Suspense fallback={<SectionLoader />}>
-        <Gallery />
-      </Suspense>
-
-      <Suspense fallback={<SectionLoader />}>
-        <FAQ />
-      </Suspense>
-
-      <Suspense fallback={<SectionLoader />}>
-        <Location />
-      </Suspense>
+      <DeferredSection id="facilities"><Facilities /></DeferredSection>
+      <DeferredSection id="packages"><Packages /></DeferredSection>
+      <DeferredSection id="events"><Events /></DeferredSection>
+      <DeferredSection id="gallery"><Gallery /></DeferredSection>
+      <DeferredSection id="faq"><FAQ /></DeferredSection>
+      <DeferredSection id="location"><Location /></DeferredSection>
 
       <Suspense fallback={<SectionLoader />}>
         <Footer />
