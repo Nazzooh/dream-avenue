@@ -70,6 +70,9 @@ export function MainWebsite() {
     const target = document.querySelector<HTMLElement>(`[data-deferred-section="${navigation.id}"]`);
     if (!target) return;
     let active = true;
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
     const align = () => {
       if (!active) return;
       const top = target.getBoundingClientRect().top;
@@ -79,7 +82,14 @@ export function MainWebsite() {
     document.querySelectorAll<HTMLElement>('[data-deferred-section]').forEach((section, sectionIndex) => {
       if (sectionIndex <= index) observer?.observe(section);
     });
-    const stop = () => { active = false; observer?.disconnect(); };
+    const interval = window.setInterval(align, 120);
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      observer?.disconnect();
+      clearInterval(interval);
+      root.style.scrollBehavior = previousScrollBehavior;
+    };
     window.addEventListener('wheel', stop, { once: true, passive: true });
     window.addEventListener('touchstart', stop, { once: true, passive: true });
     window.addEventListener('keydown', stop, { once: true });
