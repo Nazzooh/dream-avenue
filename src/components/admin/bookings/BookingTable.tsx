@@ -1,4 +1,3 @@
-import React from 'react';
 import { Calendar, Clock, Eye, Ban, Users } from 'lucide-react';
 import { Booking } from '@/schemas/bookings';
 import { StatusBadge } from '../../admin-v2/StatusBadge';

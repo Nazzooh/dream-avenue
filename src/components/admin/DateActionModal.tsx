@@ -33,10 +33,6 @@ export function DateActionModal({ isOpen, onClose, selectedDate, onAddBooking, o
               alignItems: 'center',
               justifyContent: 'center',
               padding: '1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '1rem',
             }}
           />
 
@@ -50,7 +46,7 @@ export function DateActionModal({ isOpen, onClose, selectedDate, onAddBooking, o
               top: '50%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
-              width: 'calc(10calc(100% - 2rem) - 2rem)',
+              width: 'calc(100% - 2rem)',
               maxWidth: '400px',
               background: 'white',
               borderRadius: '16px',

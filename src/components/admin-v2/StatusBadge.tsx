@@ -1,4 +1,3 @@
-import React from 'react';
 
 interface StatusBadgeProps {
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'active' | 'inactive' | string;

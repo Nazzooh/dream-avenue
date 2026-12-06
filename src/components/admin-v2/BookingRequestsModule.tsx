@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import AdminLayout from './AdminLayout';
 import { PageHeader } from './PageHeader';
 import { DataTable } from './DataTable';
 import { Modal } from './Modal';
-import { Button } from './Button';
 import { StatusBadge } from './StatusBadge';
 import { useToast } from './Toast';
 import { Calendar, Phone, Mail, User } from 'lucide-react';
@@ -106,10 +105,7 @@ export default function BookingRequestsModule() {
             key: 'status', 
             label: 'Status',
             render: (value) => (
-              <StatusBadge 
-                status={value} 
-                variant={getStatusVariant(value)} 
-              />
+              <StatusBadge status={value} className={`admin-badge-${getStatusVariant(value)}`} />
             )
           },
         ]}
@@ -228,10 +224,7 @@ export default function BookingRequestsModule() {
             {/* Current Status */}
             <div className="space-y-3">
               <h4 className="text-sm text-[#2B2B2B]/60 uppercase tracking-wide">Current Status</h4>
-              <StatusBadge 
-                status={selectedRequest.status} 
-                variant={getStatusVariant(selectedRequest.status)} 
-              />
+              <StatusBadge status={selectedRequest.status} className={`admin-badge-${getStatusVariant(selectedRequest.status)}`} />
             </div>
           </div>
         )}

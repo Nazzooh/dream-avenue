@@ -1,5 +1,5 @@
 // src/components/admin-v2/MediaModalFooter.tsx
-import { Check, Copy, X } from 'lucide-react';
+import { Check,Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MediaModalFooterProps {
@@ -36,10 +36,10 @@ export function MediaModalFooter({
   return (
     <div className="media-footer-wrap">
       {/* Selection Info Row */}
-      <div className="flex items-center justify-between sm:justify-start gap-3 min-w-0">
+      <div className="media-footer-selection">
         {hasSelection ? (
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative flex-shrink-0">
+          <div className="media-footer-selected-item">
+            <div className="media-footer-thumbnail">
               <img
                 src={isMulti ? selectedUrls[0] : activeUrl!}
                 alt="Selected"
@@ -55,8 +55,8 @@ export function MediaModalFooter({
               )}
             </div>
 
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-bold text-stone-900 truncate leading-tight m-0">
+            <div className="media-footer-selected-copy">
+              <p className="media-footer-selected-name">
                 {isMulti
                   ? `${count} ${count === 1 ? 'image' : 'images'} selected`
                   : selectedName || '1 image selected'}
@@ -77,7 +77,7 @@ export function MediaModalFooter({
           <button
             type="button"
             onClick={handleCopyLink}
-            className="sm:hidden p-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 transition-colors flex-shrink-0"
+            className="media-footer-copy-mobile"
             title="Copy Image URL"
             aria-label="Copy Image URL"
           >
@@ -92,7 +92,7 @@ export function MediaModalFooter({
           <button
             type="button"
             onClick={handleCopyLink}
-            className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-white border border-stone-300 hover:bg-stone-50 active:scale-95 transition-all shadow-xs"
+            className="media-footer-copy-desktop"
           >
             <Copy size={14} />
             <span>{isMulti && count > 1 ? 'Copy Links' : 'Copy Link'}</span>

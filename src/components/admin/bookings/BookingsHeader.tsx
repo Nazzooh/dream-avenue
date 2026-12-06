@@ -1,5 +1,4 @@
 // src/components/admin/bookings/BookingsHeader.tsx
-import React from 'react';
 import { RefreshCw, Download, Calendar, Sparkles } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
@@ -16,7 +15,6 @@ export function BookingsHeader({
   isLoading, 
   onRefresh, 
   pendingCount,
-  totalCount,
   onExportCSV,
 }: BookingsHeaderProps) {
   return (

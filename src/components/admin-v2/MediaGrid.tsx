@@ -1,5 +1,6 @@
 // src/components/admin-v2/MediaGrid.tsx
 import { MediaItem } from '@/api/media';
+import { thumbnailProps } from '@/utils/imageUtils';
 import { Check, Image as ImageIcon, Trash2 } from 'lucide-react';
 
 interface MediaGridProps {
@@ -77,7 +78,8 @@ export function MediaGrid({
             }}
           >
             <img
-              src={item.url}
+              {...thumbnailProps(item.url, '(max-width: 767px) 44vw, 200px')}
+              width={320} height={220}
               alt={item.name}
               loading="lazy"
               className="w-full h-full object-cover block"
@@ -86,7 +88,7 @@ export function MediaGrid({
             {/* Selection Check Badge */}
             {isSelected && (
               <div
-                className="absolute top-2 right-2 min-w-[24px] h-6 px-1.5 rounded-full flex items-center justify-center shadow-md text-xs font-bold text-stone-900"
+                className="media-grid-selected-badge"
                 style={{
                   background: '#B6F500',
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
@@ -102,12 +104,12 @@ export function MediaGrid({
 
             {/* Bottom Title Bar + Quick Delete Button */}
             <div
-              className="absolute inset-x-0 bottom-0 p-2 pt-6 flex items-center justify-between text-white"
+              className="media-grid-caption"
               style={{
                 background: 'linear-gradient(to top, rgba(15,20,16,0.92) 0%, rgba(15,20,16,0.4) 65%, transparent 100%)',
               }}
             >
-              <span className="text-[11px] font-medium truncate max-w-[75%] leading-tight text-stone-100">
+              <span className="media-grid-filename">
                 {item.name}
               </span>
 
@@ -119,7 +121,7 @@ export function MediaGrid({
                     e.stopPropagation();
                     onDelete(item);
                   }}
-                  className="w-6 h-6 rounded-md bg-red-600/90 hover:bg-red-700 active:scale-95 flex items-center justify-center text-white p-0 border-0 transition-transform cursor-pointer flex-shrink-0"
+                  className="media-grid-delete"
                   aria-label="Delete image from storage"
                 >
                   <Trash2 size={12} />

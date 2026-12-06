@@ -3,18 +3,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Calendar, Users, Heart, Save, RotateCcw, Sparkles,
-  History, Clock, Trash2, AlertTriangle
+Calendar,Users,Heart,Save,RotateCcw,History,Clock,Trash2,AlertTriangle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../ui/card';
 import { Button } from '../../ui/button';
 import { Badge } from '../../ui/badge';
 import { Progress } from '../../ui/progress';
 import { Slider } from '../../ui/slider';
-import { Separator } from '../../ui/separator';
-import {
-  Tooltip, TooltipTrigger, TooltipContent
-} from '../../ui/tooltip';
 import {
   useLatestAnalytics,
   useAnalyticsHistory,

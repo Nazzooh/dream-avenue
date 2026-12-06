@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, ChevronDown } from 'lucide-react';
-import { ImageWithFallback } from './figma/ImageWithFallback';
+import { thumbnailProps } from '@/utils/imageUtils';
 import { useGalleryItems } from '@/hooks/useGallery';
 import { GalleryImageSkeleton } from './SkeletonLoader';
 import { GalleryLightbox } from './gallery/GalleryLightbox';
@@ -142,7 +142,7 @@ export function Gallery() {
         ) : (
           <>
             <div
-              className="mobile-card-rail mobile-gallery-rail"
+              className={showAll ? 'expanded-gallery-grid' : 'mobile-card-rail mobile-gallery-rail'}
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
@@ -165,8 +165,9 @@ export function Gallery() {
                     boxShadow: '0 4px 16px rgba(27, 34, 27, 0.04)',
                   }}
                 >
-                  <ImageWithFallback
-                    src={image.image_url}
+                  <img
+                    {...thumbnailProps(image.image_url, '(max-width: 767px) 88vw, 400px')}
+                    width={640} height={480}
                     alt={image.title || 'Dream Avenue Event Hall'}
                     loading="lazy"
                     decoding="async"

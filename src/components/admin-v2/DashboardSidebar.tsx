@@ -2,27 +2,27 @@
 import logoImage from '../../assets/b9e63ce206aa68d0d57227942230badde2fa6a6b.png';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth/useAuth';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Building2, 
-  Image as ImageIcon, 
-  CalendarCheck, 
-  ClipboardList, 
-  BookOpen,
-  LogOut,
-  X,
-  User,
-  UserPlus,
-  TrendingUp,
-  Terminal,
-  ChevronLeft,
-  ChevronRight,
-  Users,
-  ExternalLink
+import {
+LayoutDashboard,
+Package,
+Building2,
+Image as ImageIcon,
+CalendarCheck,
+ClipboardList,
+BookOpen,
+LogOut,
+X,
+User,
+UserPlus,
+TrendingUp,
+Terminal,
+ChevronLeft,
+ChevronRight,
+Users
 } from 'lucide-react';
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { can, roleLabel } from '@/lib/adminPermissions';
+
 
 interface DashboardSidebarProps {
   currentPage: string;

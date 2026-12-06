@@ -26,7 +26,7 @@ export function DashboardTopbar({ pageTitle, onMenuClick }: DashboardTopbarProps
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
-  const { unreadCount } = useNotifications();
+  const { notifications, unreadCount, isRealtimeConnected, markAllAsRead, markAsRead } = useNotifications();
 
   // Close menus on outside click
   useEffect(() => {
@@ -112,8 +112,14 @@ export function DashboardTopbar({ pageTitle, onMenuClick }: DashboardTopbarProps
 
           {isNotificationOpen && (
             <NotificationDropdown
+              isOpen
+              notifications={notifications}
+              unreadCount={unreadCount}
+              isRealtimeConnected={isRealtimeConnected}
               onClose={() => setIsNotificationOpen(false)}
-              onViewAllBookings={() => {
+              onMarkAllRead={markAllAsRead}
+              onMarkAsRead={markAsRead}
+              onViewAll={() => {
                 setIsNotificationOpen(false);
                 navigate('/admin/bookings');
               }}

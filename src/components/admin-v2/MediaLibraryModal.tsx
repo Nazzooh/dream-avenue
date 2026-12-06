@@ -183,7 +183,7 @@ export function MediaLibraryModal({
           />
         }
       >
-        <div className="flex flex-col gap-3 min-h-0 h-full">
+        <div className="media-library-content flex flex-col gap-3 min-h-0 h-full">
           {/* Segmented Tab Switcher */}
           <div className="media-header-tabs" style={{ margin: 0 }}>
             <button
@@ -208,23 +208,23 @@ export function MediaLibraryModal({
           {activeTab === 'library' ? (
             <>
               {/* Touch-Friendly Search Bar */}
-              <div className="relative flex-shrink-0">
+              <div className="media-library-search">
                 <Search
                   size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
+                  className="media-library-search-icon"
                 />
                 <input
                   type="text"
                   placeholder="Search existing images by filename..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-stone-200 bg-white text-stone-900 text-xs sm:text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-lime-500/30 focus:border-lime-500 transition-all shadow-xs"
+                  className="media-library-search-input"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md text-stone-400 hover:text-stone-700 bg-stone-100 hover:bg-stone-200 text-xs transition-colors"
+                    className="media-library-search-clear"
                     aria-label="Clear search"
                   >
                     <X size={13} />
@@ -233,7 +233,7 @@ export function MediaLibraryModal({
               </div>
 
               {/* Responsive Grid */}
-              <div className="flex-1 overflow-y-auto min-h-[300px]">
+              <div className="media-library-scroll">
                 <MediaGrid
                   items={filteredItems}
                   selectedUrl={activeUrl}
@@ -246,7 +246,7 @@ export function MediaLibraryModal({
               </div>
             </>
           ) : (
-            <div className="flex-1 overflow-y-auto py-2">
+            <div className="media-library-scroll media-library-upload-scroll">
               <MediaDropzone
                 onFileSelect={handleUploadFile}
                 onBatchUpload={handleBatchUpload}

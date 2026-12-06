@@ -2,12 +2,9 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { MapPin, Phone, Mail, Clock, MessageCircle, ArrowRight } from "lucide-react";
 import { CONTACT_INFO } from "@/constants/contact";
-import { usePublicPreferences } from '@/context/PublicPreferences';
 
 export function Location() {
   const [mapLoaded, setMapLoaded] = useState(false);
-  const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
-  const revealMap = motionEnabled && desktopMotionAllowed;
 
   return (
     <section
@@ -58,7 +55,7 @@ export function Location() {
         <div style={{ display: "flex", flexDirection: "column", gap: "36px" }}>
           {/* Interactive Google Map Card */}
           <motion.div className="location-map-card"
-            initial={revealMap ? { opacity: 0, y: 20 } : false}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}

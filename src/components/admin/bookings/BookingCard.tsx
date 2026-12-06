@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { Phone, Mail, Calendar, Clock, Users, Eye, Ban } from 'lucide-react';
 import { StatusBadge } from '../../admin-v2/StatusBadge';

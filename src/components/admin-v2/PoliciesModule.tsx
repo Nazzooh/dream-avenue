@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Archive, BookOpenCheck, FilePlus2, Loader2, Pencil, Plus, Send, ShieldCheck } from 'lucide-react';
+import { Archive,BookOpenCheck,Loader2,Pencil,Plus,Send,ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { can } from '@/lib/adminPermissions';

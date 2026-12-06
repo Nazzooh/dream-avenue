@@ -5,7 +5,6 @@ import { Modal } from './Modal';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
 import { FormTextarea } from './FormTextarea';
-import { Button } from './Button';
 import { ImageUploadField } from './ImageUploadField';
 import { DeleteGalleryConfirmModal } from './DeleteGalleryConfirmModal';
 import { toast } from 'sonner';
@@ -17,23 +16,19 @@ import {
 } from '@/hooks/useGallery';
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { canManageGallery, roleLabel } from '@/lib/adminPermissions';
-import { 
-  Image as ImageIcon, 
-  Edit2, 
-  Trash2, 
-  Plus, 
-  Star, 
-  Search, 
-  ShieldCheck, 
-  ShieldAlert, 
-  Eye, 
-  Calendar,
-  X,
-  SlidersHorizontal,
-  Sparkles
+import {
+Image as ImageIcon,
+Edit2,
+Trash2,
+Plus,
+Star,
+Search,ShieldAlert,
+Eye,
+Calendar,
+X,
+SlidersHorizontal,Loader2
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { AdminLoadingFallback } from '../LoadingFallback';
+import { motion } from 'motion/react';
 import { GalleryItem } from '@/schemas/gallery';
 import { AdminSelect } from './AdminSelect';
 

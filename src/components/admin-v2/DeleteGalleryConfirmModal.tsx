@@ -1,5 +1,6 @@
-﻿import { GalleryItem } from '@/schemas/gallery';
+import { GalleryItem } from '@/schemas/gallery';
 import { ConfirmationModal } from './ConfirmationModal';
+
 
 interface DeleteGalleryConfirmModalProps {
   item: GalleryItem | null;

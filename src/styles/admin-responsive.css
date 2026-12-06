@@ -170,6 +170,23 @@
   }
 }
 
+.staff-invite-form label { min-width: 0; }
+.staff-invite-form :is(input, button, [role="combobox"]) { min-width: 0; min-height: 44px; }
+.staff-invite-form [role="combobox"] { height: 44px; }
+.staff-invite-form input[type="file"] {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.staff-invite-form input[type="file"]::file-selector-button {
+  max-width: 45%;
+  margin-right: 8px;
+}
+
 /* Operations triage workspace ------------------------------------------------ */
 .da-bookings-workspace,
 .da-catalogue-workspace {

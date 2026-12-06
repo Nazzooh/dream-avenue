@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Clock, Users, ChevronLeft, ChevronRight, X, CheckCircle } from 'lucide-react';
+import { Calendar,Users,ChevronLeft,ChevronRight,X,CheckCircle } from 'lucide-react';
 import { useBookings } from '@/hooks/useBookings';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns';
 
@@ -19,7 +19,7 @@ interface CalendarModuleProps {
 
 export function CalendarModule({ onDateSelect }: CalendarModuleProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [, setSelectedDate] = useState<Date | null>(null);
   const [selectedBooking, setSelectedBooking] = useState<BookingDetail | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [view, setView] = useState<'bookings' | 'availability' | 'staff'>('bookings');

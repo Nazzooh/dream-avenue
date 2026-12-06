@@ -1,5 +1,4 @@
 // pages/admin/AnalyticsSettings.tsx — Analytics & Insights Admin Page
-import React from 'react';
 import AdminLayout from '../../components/admin-v2/AdminLayout';
 import { BusinessAnalyticsDashboard } from '../../components/admin/analytics/BusinessAnalyticsDashboard';
 
