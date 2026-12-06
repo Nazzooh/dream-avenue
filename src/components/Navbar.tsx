@@ -41,20 +41,9 @@ export function Navbar() {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     setIsMobileMenuOpen(false);
-    
-    setTimeout(() => {
-      const element = document.querySelector(href);
-      if (element) {
-        const offset = 80;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - offset;
-        
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }, 100);
+    if (window.location.pathname !== '/') { navigate('/' + href); return; }
+    if (window.location.hash !== href) window.history.pushState(null, '', href);
+    window.dispatchEvent(new CustomEvent('da:navigate-section', { detail: href.slice(1) }));
   };
 
   return (
