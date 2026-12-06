@@ -1416,19 +1416,16 @@
 }
 .media-grid-delete {
   display: grid;
-  flex: 0 0 32px;
+  flex: 0 0 44px;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: #B43F3F;
   color: #fff;
   cursor: pointer;
-}
-@media (pointer: coarse) {
-  .media-grid-delete { flex-basis: 44px; width: 44px; height: 44px; }
 }
 
 .media-grid-card.selected {
