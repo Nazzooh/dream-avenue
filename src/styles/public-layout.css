@@ -27,4 +27,11 @@
   .cookie-consent-sheet { max-height: 55dvh; overflow-y: auto; border-radius: 16px 16px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)) !important; }
   .cookie-consent-sheet > div { display: grid !important; gap: 12px !important; }
   .cookie-consent-sheet button { min-height: 44px; }
+  #root:has(.admin-login-shell) .cookie-consent-sheet {
+    position: static !important;
+    inset: auto !important;
+    margin: 16px var(--page-gutter) !important;
+    max-height: none;
+    border-radius: 16px;
+  }
 }
