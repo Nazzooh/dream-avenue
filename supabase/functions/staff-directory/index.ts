@@ -50,7 +50,15 @@ serve(async (request) => {
     const email = String(body.email || '').trim().toLowerCase(); const fullName = String(body.full_name || '').trim(); const role = String(body.role || '');
     if (!/^\S+@\S+\.\S+$/.test(email) || fullName.length < 2 || !['developer','owner','manager','coordinator'].includes(role)) return reply({ success: false, error: 'Enter a valid name, email, and role.' }, 400);
     if (actor.role === 'owner' && !['manager', 'coordinator'].includes(role)) return reply({ success: false, error: 'Owners may only invite Managers and Coordinators.' }, 403);
-    const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
+    // Staff must land on the dedicated password-setup screen after accepting
+    // the one-time Supabase invite link. Keep this origin aligned with the
+    // redirect URLs allowed in Supabase Auth.
+    const appSiteUrl = (Deno.env.get('APP_SITE_URL') || 'https://admin.dream-avenue.in').replace(/\/+$/, '');
+    const redirectTo = `${appSiteUrl}/admin/reset-password`;
+    const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: { full_name: fullName },
+      redirectTo,
+    });
     if (inviteError || !invite.user) return reply({ success: false, error: inviteError?.message || 'Could not create invitation.' }, 400);
     const id = invite.user.id;
     const { error: profileError } = await admin.from('profiles').upsert({ id, email, role }, { onConflict: 'id' });

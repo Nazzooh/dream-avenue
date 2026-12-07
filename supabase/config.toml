@@ -1,0 +1,2 @@
+[functions.staff-directory]
+verify_jwt = true
