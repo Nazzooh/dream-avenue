@@ -9,11 +9,22 @@ import './styles/globals.css';
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void Promise.all([import('virtual:pwa-register'), import('sonner')]).then(([{ registerSW }, { toast }]) => {
     const update = registerSW({
+      immediate: true,
       onNeedRefresh() {
         toast('A website update is ready.', {
           duration: Infinity,
           action: { label: 'Reload', onClick: () => void update(true) },
         });
+      },
+      onRegisteredSW(_swScriptUrl, registration) {
+        if (navigator.onLine && registration) {
+          void registration.update().catch((error: unknown) => {
+            console.error('Failed to check for a service worker update.', error);
+          });
+        }
+      },
+      onRegisterError(error) {
+        console.error('Service worker registration failed.', error);
       },
     });
   });
