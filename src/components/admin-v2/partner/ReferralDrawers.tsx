@@ -24,7 +24,6 @@ export function ReferralEditor({
         partner_id: partnerId,
         service_requested: service.trim(),
         prospect_reference: prospect || null,
-        referral_direction: 'inbound',
         status: 'introduced',
         referral_value: null,
         commission_value: null,

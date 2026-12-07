@@ -43,7 +43,7 @@ export async function adminConfirmBooking(bookingId: string): Promise<void> {
 
   console.log('📞 RPC: admin_confirm_booking', { p_booking_id: bookingId, p_admin_id: profile.id });
 
-  const { data, error } = await supabase.rpc('admin_confirm_booking', {
+  const { error } = await supabase.rpc('admin_confirm_booking', {
     p_booking_id: bookingId,
     p_admin_id: profile.id,
   });
@@ -66,7 +66,7 @@ export async function adminCancelBooking(bookingId: string): Promise<void> {
 
   console.log('📞 RPC: admin_cancel_booking', { p_booking_id: bookingId, p_admin_id: profile.id });
 
-  const { data, error } = await supabase.rpc('admin_cancel_booking', {
+  const { error } = await supabase.rpc('admin_cancel_booking', {
     p_booking_id: bookingId,
     p_admin_id: profile.id,
   });
@@ -90,8 +90,6 @@ export async function adminCancelBooking(bookingId: string): Promise<void> {
  *   p_end_time time,
  *   p_admin_price_adjustment numeric,
  *   p_special_requests text,
- *   p_admin_price_adjustment numeric,
- *   p_special_requests text,
  *   p_admin_id uuid
  * )
  * Updates booking fields without changing status
@@ -105,9 +103,7 @@ export async function adminUpdateBookingDetails(params: {
   endTime?: string | null;
   adminPriceAdjustment?: number;
   specialRequests?: string;
-  adminPriceAdjustment?: number;
-  specialRequests?: string;
-}): Promise<anyany> {
+}): Promise<unknown> {
   const profile = await assertAdmin('update booking details');
 
   const rpcPayload = {
@@ -117,8 +113,6 @@ export async function adminUpdateBookingDetails(params: {
     p_time_slot: params.timeSlot ?? null,
     p_start_time: params.startTime ?? null,
     p_end_time: params.endTime ?? null,
-    p_admin_price_adjustment: params.adminPriceAdjustment ?? 0,
-    p_special_requests: params.specialRequests ?? null,
     p_admin_price_adjustment: params.adminPriceAdjustment ?? 0,
     p_special_requests: params.specialRequests ?? null,
     p_admin_id: profile.id,

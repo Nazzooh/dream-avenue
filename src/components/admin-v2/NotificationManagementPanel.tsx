@@ -1,26 +1,17 @@
 // Dream Avenue — Advanced Notification Management Panel
 // Admin component for managing notification system settings and viewing detailed logs
 
-import { motion } from 'motion/react';
+import { AnimatePresence,motion } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { 
-  Bell, 
-  BellOff, 
-  Trash2, 
-  RefreshCw, 
-  Settings, 
-  CheckCircle2,
-  XCircle,
-  Wifi,
-  WifiOff,
-  Database,
-  Zap,
-  Clock,
-  TrendingUp,
-  AlertCircle,
-  Download,
-  Filter,
-  Search
+import {
+Bell,Trash2,
+RefreshCw,
+Settings,
+CheckCircle2,Wifi,
+WifiOff,Clock,
+TrendingUp,
+AlertCircle,
+Download,Search
 } from 'lucide-react';
 import { supabase } from '@/utils/supabase/client';
 import { toast } from 'sonner';
@@ -32,7 +23,7 @@ interface NotificationLog {
   message: string;
   type: string;
   priority: string;
-  read: boolean;
+  is_read: boolean;
   created_at: string;
   user_id: string | null;
   metadata: Record<string, any>;
@@ -58,10 +49,7 @@ export function NotificationManagementPanel() {
   const [filterRead, setFilterRead] = useState<'all' | 'read' | 'unread'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const {
-    isRealtimeConnected,
-    refreshNotifications,
-  } = useNotifications();
+  const { isRealtimeConnected } = useNotifications();
 
   // Load data
   useEffect(() => {
@@ -98,7 +86,7 @@ export function NotificationManagementPanel() {
       // Get all notifications
       const { data: allNotifications, error: notifError } = await supabase
         .from('notifications')
-        .select('id, read, created_at');
+        .select('id, is_read, created_at');
 
       if (notifError) throw notifError;
 

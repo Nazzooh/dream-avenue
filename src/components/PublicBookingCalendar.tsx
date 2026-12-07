@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 import { useCalendarMonth } from '@/hooks/useCalendar';
@@ -14,7 +14,6 @@ interface PublicBookingCalendarProps {
 export function PublicBookingCalendar({
   selectedDate,
   onDateSelect,
-  minDate = new Date(),
 }: PublicBookingCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
 

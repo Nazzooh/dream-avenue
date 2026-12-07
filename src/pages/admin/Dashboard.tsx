@@ -1,7 +1,6 @@
 import { motion } from 'motion/react';
-import { 
-  Users, Calendar, CheckCircle, TrendingUp, 
-  DollarSign, Star, Clock, Building2 
+import {
+Users,Calendar,CheckCircle,TrendingUp,Star,Clock,Building2
 } from 'lucide-react';
 import AdminLayout from '../../components/admin-v2/AdminLayout';
 import { EnhancedAnalyticsDashboard } from '../../components/admin-v2/EnhancedAnalyticsDashboard';
@@ -101,10 +100,10 @@ export function AdminDashboard() {
       <div 
         className="admin-gradient-bg rounded-b-3xl"
         style={{
-          marginLeft: 'calc(clamp(1rem,4vw,3rem) * -1)',
-          marginRight: 'calc(clamp(1rem,4vw,3rem) * -1)',
+          marginLeft: 'calc(clamp(1rem,3vw,3.25rem) * -1)',
+          marginRight: 'calc(clamp(1rem,3vw,3.25rem) * -1)',
           marginTop: 'calc(clamp(1rem,3vw,3rem) * -1)',
-          padding: 'clamp(1.5rem,4vw,2rem) clamp(1rem,4vw,3rem)',
+          padding: 'clamp(1.5rem,4vw,2rem) clamp(1rem,3vw,3.25rem)',
           marginBottom: 'clamp(1.5rem,3vw,2rem)',
           borderBottom: '1px solid #E6E6E6',
           boxShadow: '0 4px 20px rgba(182, 245, 0, 0.1)'

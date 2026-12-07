@@ -2,7 +2,7 @@
 // Enhanced Admin Analytics Dashboard with Smart Metrics Visualization
 // Features: Real-time sync, animated progress rings, interactive tooltips
 
-import React, { useEffect, useState } from 'react';
+import { useEffect,useState } from 'react';
 import { motion } from 'motion/react';
 import { Calendar, Users, Heart, TrendingUp, Award, Sparkles } from 'lucide-react';
 import { SmartMetricCard } from './SmartMetricCard';
@@ -143,7 +143,7 @@ export function EnhancedAnalyticsDashboard() {
           marginBottom: '40px',
         }}
       >
-        {metrics.map((metric, index) => (
+        {metrics.map((metric) => (
           <SmartMetricCard
             key={metric.title}
             title={metric.title}

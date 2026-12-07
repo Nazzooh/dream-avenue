@@ -54,7 +54,7 @@ export async function adminCancelBooking(p_booking_id: string, p_admin_id: strin
 /**
  * Alias for adminCancelBooking (for backwards compatibility)
  */
-export async function cancelBooking({ adminId, bookingId }) {
+export async function cancelBooking({ adminId, bookingId }: { adminId: string; bookingId: string }) {
   const payload = { p_booking_id: bookingId, p_admin_id: adminId };
   console.log("[API] cancelBooking PAYLOAD:", payload);
   const { data, error } = await supabase.rpc("admin_cancel_booking", payload);
@@ -368,7 +368,7 @@ export async function getBookingActions(bookingId: string): Promise<any[]> {
 /**
  * Update booking details - simplified version
  */
-export async function updateBookingDetails(payload) {
+export async function updateBookingDetails(payload: Record<string, unknown>) {
   console.log("[API] updateBookingDetails PAYLOAD:", payload);
   const { data, error } = await supabase.rpc("admin_update_booking_details", payload);
   if (error) throw error;
@@ -378,7 +378,7 @@ export async function updateBookingDetails(payload) {
 /**
  * Update booking extras - simplified version
  */
-export async function updateBookingExtras(payload) {
+export async function updateBookingExtras(payload: Record<string, unknown>) {
   console.log("[API] updateBookingExtras PAYLOAD:", payload);
   const { data, error } = await supabase.rpc("admin_update_extras", payload);
   if (error) throw error;

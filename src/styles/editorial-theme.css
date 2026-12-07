@@ -43,14 +43,9 @@
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Public appearance preferences. Scoped so the internal admin workspace keeps its own visual system. */
+/* Public site uses one fixed light editorial palette. */
 .public-theme { --hall-nav: rgba(250,248,245,.88); --hall-nav-solid: rgba(250,248,245,.97); }
-.public-theme[data-public-theme='dark'] { color-scheme: dark; --hall-bg: #101914; --hall-bg-warm: #162019; --hall-card: #1b2920; --hall-card-alt: #15231b; --hall-card-hover: #223225; --hall-border: #374739; --hall-border-subtle: #2a392d; --hall-border-gold: #8f7141; --hall-ink: #f4eddd; --hall-ink-secondary: #d2d8c8; --hall-ink-muted: #aeb8a9; --hall-ink-faint: #839181; --hall-olive: #b7d76d; --hall-olive-dark: #d1e690; --hall-olive-light: #253a22; --hall-olive-subtle: #1a2a1a; --hall-gold: #d5aa67; --hall-gold-light: #2d261b; --hall-gold-border: #8f7141; --hall-cream: #fff9ea; --hall-nav: rgba(16,25,20,.86); --hall-nav-solid: rgba(16,25,20,.98); --hall-shadow-sm: 0 2px 10px rgba(0,0,0,.22); --hall-shadow-md: 0 12px 30px rgba(0,0,0,.24); --hall-shadow-lg: 0 24px 52px rgba(0,0,0,.3); --dark-text: var(--hall-ink); }
-.public-theme[data-public-theme='dark'] :is(h1,h2,h3,h4,h5,h6,p,label,li,dt,dd,strong) { color: var(--hall-ink) !important; }.public-theme[data-public-theme='dark'] :is(p,small) { color: var(--hall-ink-secondary) !important; }
-.public-theme[data-public-theme='dark'] > section:not(.venue-hero), .public-theme[data-public-theme='dark'] .public-content-section { background: var(--hall-bg) !important; }
-.public-theme[data-public-theme='dark'] section { border-color: var(--hall-border) !important; }.public-theme[data-public-theme='dark'] .mobile-rail-card, .public-theme[data-public-theme='dark'] .package-card, .public-theme[data-public-theme='dark'] .faq-item, .public-theme[data-public-theme='dark'] .location-map-card, .public-theme[data-public-theme='dark'] .booking-folio, .public-theme[data-public-theme='dark'] input, .public-theme[data-public-theme='dark'] textarea, .public-theme[data-public-theme='dark'] select { background-color: var(--hall-card) !important; border-color: var(--hall-border) !important; color: var(--hall-ink) !important; }.public-theme[data-public-theme='dark'] .booking-route-shell [style*="background"]:not(button):not(a) { background-color: var(--hall-card) !important; border-color: var(--hall-border) !important; }.public-theme[data-public-theme='dark'] .booking-route-shell [style*="color"]:not(button):not(a) { color: var(--hall-ink) !important; }
-.navbar-preferences { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; margin-right: 16px; }.navbar-preference-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--hall-border); border-radius: 999px; padding: 0 10px; background: var(--hall-card); color: var(--hall-ink); cursor: pointer; font: 700 .72rem/1 var(--font-sans); }.navbar-preference-button:hover { border-color: var(--hall-olive); color: var(--hall-olive); }.navbar-mobile-preferences { display: grid; gap: 8px; margin: 8px 0 4px; }.navbar-mobile-preferences button { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 1px solid var(--hall-border); border-radius: 12px; padding: 12px 14px; background: var(--hall-card); color: var(--hall-ink); font: 700 .84rem var(--font-sans); cursor: pointer; }
-@media (min-width: 768px) and (max-width: 1023px) { .navbar .container { padding: 0 16px !important; }.navbar-container { height: 68px !important; }.navbar-logo { gap: 8px !important; }.navbar-logo img { width: 34px !important; height: 34px !important; }.navbar-logo-title { font-size: 1.1rem !important; }.navbar-logo-subtitle { font-size: .56rem !important; }.navbar-menu, .navbar-preferences, .navbar > .container .btn-editorial-primary { display: none !important; }.navbar-phone-shortcut, .navbar-mobile-toggle { display: inline-flex !important; align-items: center; justify-content: center; }.navbar-mobile-toggle { width: 42px !important; height: 42px !important; }.navbar-mobile-menu { height: 100dvh; overflow: auto; } }
+@media (min-width: 768px) and (max-width: 1023px) { .navbar .container { padding: 0 20px !important; }.navbar-container { height: 68px !important; }.navbar-logo { gap: 8px !important; }.navbar-logo img { width: 34px !important; height: 34px !important; }.navbar-logo-title { font-size: 1.1rem !important; }.navbar-logo-subtitle { font-size: .56rem !important; }.navbar-menu, .navbar > .container .btn-editorial-primary { display: none !important; }.navbar-phone-shortcut, .navbar-mobile-toggle { display: inline-flex !important; align-items: center; justify-content: center; }.navbar-mobile-toggle { width: 44px !important; height: 44px !important; }.navbar-mobile-menu { height: 100dvh; overflow: auto; } }
 
 /* Global Reset & Body Styles */
 .editorial-page {
@@ -256,22 +251,9 @@
 .venue-hero__secondary { color: #4b5631; text-underline-offset: 6px; }
 .venue-hero__proof { justify-content: flex-start; color: #596046; }
 .venue-hero__caption { left: max(24px, calc((100vw - 1240px) / 2)); color: rgba(53,57,38,.56); }
-.public-theme[data-public-theme='dark'] .venue-hero { background: #09120f; color: #fff7e6; }
-.public-theme[data-public-theme='dark'] .venue-hero__texture { background: radial-gradient(circle at 72% 17%, rgba(151,181,151,.14) 0 1px, transparent 1.5px) 0 0/31px 31px, linear-gradient(120deg, #0a1717 0%, #10251f 49%, #1d2a1d 100%); }
-.public-theme[data-public-theme='dark'] .venue-hero__texture::after { opacity: .18; background-image: radial-gradient(rgba(250,221,160,.6) .7px, transparent .9px); background-size: 54px 54px; }
-.public-theme[data-public-theme='dark'] .venue-hero__sun-wash { width: min(34vw, 470px); top: -12%; right: 16%; background: radial-gradient(circle, rgba(246,239,198,.96) 0 11%, rgba(211,223,186,.42) 12%, transparent 60%); }
-.public-theme[data-public-theme='dark'] .venue-hero__arch { border-color: #455344; background: linear-gradient(105deg, #17201b, #314034 62%, #111814); box-shadow: inset 13px 0 0 rgba(255,255,255,.05), inset -12px 0 0 rgba(0,0,0,.34); }
-.public-theme[data-public-theme='dark'] .venue-hero__arch::before { border-color: rgba(229,192,115,.25); }
-.public-theme[data-public-theme='dark'] .venue-hero__botanicals i { background: linear-gradient(135deg, #122819, #3f6735); }
-.public-theme[data-public-theme='dark'] .venue-hero__floor { background: linear-gradient(180deg, rgba(174,165,110,.2), rgba(6,12,9,.86)), repeating-linear-gradient(90deg, transparent 0 119px, rgba(235,214,161,.09) 120px 122px), repeating-linear-gradient(0deg, transparent 0 52px, rgba(0,0,0,.24) 54px 56px); }
-.public-theme[data-public-theme='dark'] .venue-hero h1 { color: #fff9e9 !important; }
-.public-theme[data-public-theme='dark'] .venue-hero h1 em, .public-theme[data-public-theme='dark'] .venue-hero__eyebrow, .public-theme[data-public-theme='dark'] .venue-hero__secondary { color: #c9dc85 !important; }
-.public-theme[data-public-theme='dark'] .venue-hero p, .public-theme[data-public-theme='dark'] .venue-hero__proof { color: #d5dccd !important; }
-.public-theme[data-public-theme='dark'] .venue-hero__cta { background: #b7d76d; color: #172315; box-shadow: 0 14px 30px rgba(0,0,0,.3); }
 .venue-hero-scroll-track { position: relative; width: 100%; }
 .venue-hero-scroll-track--active { height: 180vh; }
 .venue-hero-sticky-frame { position: sticky; top: 0; height: 100vh; height: 100svh; width: 100%; display: flex; align-items: center; justify-content: flex-start; overflow: hidden; background: #e5d7bc; z-index: 10; }
-.public-theme[data-public-theme='dark'] .venue-hero-sticky-frame { background: #09120f; }
 .venue-hero--cinematic {
   width: 100%;
   height: 100%;
@@ -303,7 +285,6 @@
 .venue-hero__content--watermark { perspective: 1200px; transform-style: preserve-3d; }
 .venue-hero__title--watermark { transform-origin: left center; transform-style: preserve-3d; will-change: transform, opacity; }
 .venue-hero__scroll-hint { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 7px 15px; border-radius: 999px; background: rgba(255, 255, 255, 0.48); backdrop-filter: blur(8px); border: 1px solid rgba(89, 96, 70, 0.22); color: #353926; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; pointer-events: none; z-index: 10; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05); }
-.public-theme[data-public-theme='dark'] .venue-hero__scroll-hint { background: rgba(16, 37, 31, 0.65); border-color: rgba(201, 220, 133, 0.28); color: #c9dc85; }
 .venue-hero__scroll-hint-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: scroll-hint-pulse 1.8s ease-in-out infinite; }
 @keyframes scroll-hint-pulse { 0%, 100% { transform: translateY(0); opacity: 0.45; } 50% { transform: translateY(4px); opacity: 1; } }
 .navbar-phone-shortcut, .booking-folio__toggle, .faq-show-more { display: none; }
@@ -314,7 +295,8 @@
  .editorial-page { overflow-x: clip; }.navbar .container { padding: 0 16px !important; }.navbar-container { height: 68px !important; }.navbar-logo { gap: 8px !important; }.navbar-logo img { width: 34px !important; height: 34px !important; }.navbar-logo-title { font-size: 1.1rem !important; }.navbar-logo-subtitle { font-size: .56rem !important; }.navbar-menu { display: none !important; }.navbar-phone-shortcut { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; margin-left: auto; border-radius: 50%; color: #31511b; background: #edf6de; }.navbar > .container .btn-editorial-primary { display: none !important; }.navbar-mobile-toggle { display: inline-flex !important; align-items: center; justify-content: center; width: 42px !important; height: 42px !important; }.navbar-mobile-menu { height: 100dvh; overflow: auto; }
  .venue-hero { min-height: min(720px, 100svh); padding: 106px 16px 68px; place-items: start center; }.venue-hero h1 { font-size: clamp(2.8rem, 14vw, 4.2rem); }.venue-hero p { font-size: .98rem; }.venue-hero__actions { flex-direction: column; align-items: stretch; margin-top: 25px; }.venue-hero__cta { justify-content: center; }.venue-hero__secondary { text-align: center; }.venue-hero__proof { gap: 9px; flex-direction: column; align-items: center; }.venue-hero__arches { width: 130vw; right: -44%; bottom: -5%; }.venue-hero__caption { left: 16px; bottom: 18px; }
  #facilities, #packages, #events, #gallery, #faq { padding: 56px 16px !important; } #location { padding: 56px 16px 48px !important; } #location > div > div:nth-child(2) > div:first-child { height: 250px !important; border-radius: 18px !important; } footer { padding: 48px 16px 24px !important; }.public-footer__grid { grid-template-columns: 1fr !important; gap: 28px !important; margin-bottom: 32px !important; }.public-footer__grid > div:not(:first-child), .public-footer__disclosure { border-top: 1px solid rgba(255,255,255,.1); padding-top: 22px; }.public-footer__disclosure summary { display: flex; justify-content: space-between; align-items: center; }.public-footer__disclosure summary::after { content: '+'; color: #dfcaab; font-size: 1.4rem; }.public-footer__disclosure[open] summary::after { content: '−'; }.public-footer__disclosure summary h4 { margin: 0 0 18px !important; }.public-footer__disclosure > div { padding-bottom: 4px; }
- .mobile-card-rail { display: flex !important; grid-template-columns: none !important; overflow-x: auto; gap: 14px !important; margin-left: -16px; margin-right: -16px; padding: 4px 16px 18px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }.mobile-card-rail::-webkit-scrollbar { display: none; }.mobile-rail-card { flex: 0 0 min(82vw, 340px); scroll-snap-align: start; }.mobile-card-rail--metrics .mobile-rail-card { flex-basis: min(78vw, 300px); }.mobile-card-rail .mobile-rail-card > * { height: 100%; }
+ .mobile-gallery-rail { display: flex !important; overflow-x: auto; gap: 14px !important; scroll-snap-type: x mandatory; }
+ .mobile-gallery-rail > * { scroll-snap-align: start; }
  #facilities .mobile-rail-card img { height: 180px !important; } #gallery .mobile-rail-card { flex-basis: min(84vw, 360px); } #gallery .mobile-rail-card img { height: 220px !important; object-fit: cover; } #packages > div > div:first-child { margin-bottom: 24px !important; } #packages [aria-label^="Previous Package"], #packages [aria-label^="Next Package"] { display: none !important; } #packages [style*="flex: 0 0 clamp(320px"] { flex-basis: min(84vw, 340px) !important; padding: 24px 20px !important; } #events .mobile-card-rail { margin-bottom: 42px !important; } #events .mobile-rail-card { min-height: 220px; }
  #faq > div > div:first-child { margin-bottom: 30px !important; } #faq > div > div:nth-child(2) { gap: 10px !important; } #faq button { padding: 16px !important; } #faq .faq-show-more { display: block; width: 100%; margin-top: 14px; padding: 12px !important; border: 1px solid #537517; border-radius: 10px; background: transparent; color: #31511b; font-weight: 700; }.location-map-card { height: 250px !important; border-radius: 18px !important; }.location-contact-rail { margin-top: -4px; }.location-contact-rail .mobile-rail-card { flex-basis: min(82vw, 320px); }
  .booking-split-container { display: block !important; }.booking-split-container > div:first-child { padding-bottom: 72px; }.booking-folio { position: fixed !important; z-index: 70; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); top: auto !important; }.booking-folio__toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 14px 16px; color: #fff; border: 1px solid #31511b; background: #31511b; border-radius: 14px; cursor: pointer; box-shadow: 0 12px 28px rgba(27,34,27,.28); }.booking-folio > div { display: none; margin-bottom: 8px; max-height: 55vh; overflow: auto; }.booking-folio.is-open > div { display: block; }
@@ -445,102 +427,4 @@
     height: 36px;
     font-size: 0.8125rem;
   }
-}
-
-/* ==========================================================================
-   Comprehensive Dark Mode Surface & Contrast Calibration
-   Eliminates white cards, invisible text, and black ink on dark backgrounds
-   ========================================================================== */
-
-.public-theme[data-public-theme='dark'] :is(.package-card, .mobile-rail-card, .faq-item, .satisfaction-card) {
-  background-color: var(--hall-card) !important;
-  border-color: var(--hall-border) !important;
-}
-
-/* Package Card Inner Theming */
-.public-theme[data-public-theme='dark'] .package-card__price-box {
-  background-color: var(--hall-card-alt) !important;
-  border-color: var(--hall-border-subtle) !important;
-}
-
-.public-theme[data-public-theme='dark'] .package-card__check-icon {
-  background-color: var(--hall-olive-light) !important;
-  color: var(--hall-olive) !important;
-}
-
-.public-theme[data-public-theme='dark'] .package-card__cta--secondary {
-  background-color: var(--hall-card-alt) !important;
-  color: var(--hall-ink) !important;
-  border-color: var(--hall-border) !important;
-}
-
-.public-theme[data-public-theme='dark'] .package-card__cta--secondary:hover {
-  background-color: var(--hall-card-hover) !important;
-  border-color: var(--hall-olive) !important;
-}
-
-/* FAQ Inner Theming */
-.public-theme[data-public-theme='dark'] .faq-item button {
-  color: var(--hall-ink) !important;
-}
-
-.public-theme[data-public-theme='dark'] .faq-item div[style*="#FAF4EB"],
-.public-theme[data-public-theme='dark'] .faq-item div[style*="#EDF6DE"] {
-  background-color: var(--hall-card-alt) !important;
-  border: 1px solid var(--hall-border-subtle) !important;
-}
-
-/* Facility Card Subtitle Chips & Capacity Pill */
-.public-theme[data-public-theme='dark'] .mobile-rail-card span[style*="#F6F3ED"] {
-  background-color: var(--hall-card-alt) !important;
-  border-color: var(--hall-border-subtle) !important;
-  color: var(--hall-ink-secondary) !important;
-}
-
-.public-theme[data-public-theme='dark'] .mobile-rail-card div[style*="rgba(255, 255, 255, 0.94)"] {
-  background-color: rgba(16, 25, 20, 0.88) !important;
-  color: var(--hall-ink) !important;
-  border: 1px solid var(--hall-border) !important;
-}
-
-/* Satisfaction & Events Icon Circles */
-.public-theme[data-public-theme='dark'] .mobile-rail-card div[style*="#FAF4EB"],
-.public-theme[data-public-theme='dark'] .mobile-rail-card div[style*="#EDF6DE"] {
-  background-color: var(--hall-card-alt) !important;
-}
-
-/* Gallery Filter Pills */
-.public-theme[data-public-theme='dark'] #gallery button[style*="#FFFFFF"] {
-  background-color: var(--hall-card) !important;
-  color: var(--hall-ink) !important;
-  border-color: var(--hall-border) !important;
-}
-
-/* Global Dark Ink Lift: Lift any hardcoded #1B221B / #172315 / #485247 text to Warm Ivory */
-.public-theme[data-public-theme='dark'] [style*="#1B221B"],
-.public-theme[data-public-theme='dark'] [style*="#1b221b"],
-.public-theme[data-public-theme='dark'] [style*="#172315"],
-.public-theme[data-public-theme='dark'] [style*="#485247"] {
-  color: var(--hall-ink) !important;
-}
-
-.public-theme[data-public-theme='dark'] [style*="#737E72"],
-.public-theme[data-public-theme='dark'] [style*="#737e72"] {
-  color: var(--hall-ink-secondary) !important;
-}
-
-/* Availability Calendar in Dark Mode */
-.public-theme[data-public-theme='dark'] .availability-calendar-shell {
-  background: var(--hall-card) !important;
-  border-color: var(--hall-border) !important;
-}
-
-.public-theme[data-public-theme='dark'] .availability-calendar-shell button[style*="background: #F6F3ED"],
-.public-theme[data-public-theme='dark'] .availability-calendar-shell button[style*="background:#F6F3ED"] {
-  background: var(--hall-card-alt) !important;
-  border-color: var(--hall-border-subtle) !important;
-}
-
-.public-theme[data-public-theme='dark'] .availability-calendar-shell button span {
-  color: var(--hall-ink) !important;
 }

@@ -2,10 +2,11 @@ import { FormEvent, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { Modal } from '../Modal';
 import {
-  Partner,
-  PartnerCategory,
-  PartnerContact,
-  partnerCategories,
+Partner,
+PartnerCategory,
+PartnerContact,
+PartnerInput,
+partnerCategories,
 } from '@/api/adminWorkspace';
 
 export const blankContact = (): PartnerContact => ({
@@ -37,7 +38,7 @@ export function PartnerEditor({
 }: {
   partner?: Partner;
   onClose(): void;
-  onSave(input: ReturnType<typeof blankPartner>): void;
+  onSave(input: PartnerInput): void;
   saving: boolean;
 }) {
   const [form, setForm] = useState(() =>
@@ -83,7 +84,7 @@ export function PartnerEditor({
       tags: form.tags
         .split(',')
         .map((item) => item.trim())
-        .filter(Boolean) as any,
+        .filter(Boolean),
       contacts: form.contacts,
     });
   };

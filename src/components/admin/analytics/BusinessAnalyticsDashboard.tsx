@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, Download, IndianRupee, Landmark, Plus, ReceiptText, RefreshCw, TrendingUp, UsersRound, WalletCards } from 'lucide-react';
+import { ArrowDownRight,ArrowUpRight,BarChart3,CalendarDays,Download,Landmark,Plus,ReceiptText,RefreshCw,TrendingUp,UsersRound,WalletCards } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useBookings } from '@/hooks/useBookings';
 import { useFinancialTransactions, useCreateFinancialTransaction } from '@/hooks/useFinance';

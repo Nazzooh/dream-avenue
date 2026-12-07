@@ -15,7 +15,6 @@ interface AnalyticsChartsProps {
   chartData: ChartDataPoint[];
   categoryBreakdown: CategoryBreakdown[];
   dayOfWeekDistribution: DayOfWeekDistribution[];
-  totalRevenue: number;
   totalBookings: number;
 }
 
@@ -62,7 +61,6 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   chartData,
   categoryBreakdown,
   dayOfWeekDistribution,
-  totalRevenue,
   totalBookings,
 }) => {
   const [chartMetric, setChartMetric] = useState<'revenue' | 'bookings'>('revenue');

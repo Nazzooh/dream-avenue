@@ -1,17 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check,
-  Sparkles,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  ShieldCheck,
-  Users,
-  CheckCircle2,
-  Clock,
-  Sparkle
+Check,
+Sparkles,
+ArrowRight,
+ChevronLeft,
+ChevronRight,
+ShieldCheck
 } from 'lucide-react';
 import { usePackages } from '@/hooks/usePackages';
 import { CardSkeleton } from './SkeletonLoader';
@@ -31,6 +26,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Uninterrupted Generator Power Backup'
     ],
     price: 40000,
+    is_featured: true,
+    is_active: true,
     created_at: new Date().toISOString()
   },
   {
@@ -46,6 +43,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Power Generator Backup'
     ],
     price: 35000,
+    is_featured: false,
+    is_active: true,
     created_at: new Date().toISOString()
   },
   {
@@ -61,6 +60,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Uninterrupted Power Backup'
     ],
     price: 30000,
+    is_featured: false,
+    is_active: true,
     created_at: new Date().toISOString()
   }
 ];
@@ -289,6 +290,7 @@ export function Packages() {
         ) : (
           <div
             ref={scrollContainerRef}
+            className="package-list"
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUpOrLeave}

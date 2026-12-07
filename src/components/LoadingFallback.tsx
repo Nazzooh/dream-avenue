@@ -1,9 +1,9 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion,type TargetAndTransition } from 'motion/react';
 import { Sparkles, Calendar } from 'lucide-react';
 
 // Luxury spin animation keyframes
-const spinAnimation = {
+const spinAnimation: TargetAndTransition = {
   rotate: [0, 360],
   transition: {
     duration: 2,
@@ -12,7 +12,7 @@ const spinAnimation = {
   },
 };
 
-const pulseAnimation = {
+const pulseAnimation: TargetAndTransition = {
   scale: [1, 1.05, 1],
   opacity: [0.7, 1, 0.7],
   transition: {
@@ -22,7 +22,7 @@ const pulseAnimation = {
   },
 };
 
-const shimmerAnimation = {
+const shimmerAnimation: TargetAndTransition = {
   x: [-1000, 1000],
   transition: {
     duration: 3,

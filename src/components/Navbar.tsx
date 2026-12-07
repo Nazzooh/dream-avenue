@@ -1,15 +1,14 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, X, Calendar, Phone, Moon, Sun } from 'lucide-react';
+import { Menu,X,Calendar,Phone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import logoImage from '../assets/b9e63ce206aa68d0d57227942230badde2fa6a6b.png';
-import { usePublicPreferences } from '@/context/PublicPreferences';
+
 
 export function Navbar() {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { theme, toggleTheme } = usePublicPreferences();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -42,20 +41,9 @@ export function Navbar() {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     setIsMobileMenuOpen(false);
-    
-    setTimeout(() => {
-      const element = document.querySelector(href);
-      if (element) {
-        const offset = 80;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - offset;
-        
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }, 100);
+    if (window.location.pathname !== '/') { navigate('/' + href); return; }
+    if (window.location.hash !== href) window.history.pushState(null, '', href);
+    window.dispatchEvent(new CustomEvent('da:navigate-section', { detail: href.slice(1) }));
   };
 
   return (
@@ -139,12 +127,6 @@ export function Navbar() {
 
             {/* Right-side Actions */}
             <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
-              <div className="navbar-preferences" aria-label="Appearance settings">
-                <button type="button" className="navbar-preference-button" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} appearance`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} appearance`}>
-                  {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
-                </button>
-              </div>
-
               <a className="navbar-phone-shortcut" href="tel:+918606206096" aria-label="Call Dream Avenue">
                 <Phone size={18} />
               </a>
@@ -238,10 +220,6 @@ export function Navbar() {
                     {link.label}
                   </a>
                 ))}
-                <div className="navbar-mobile-preferences">
-                  <button type="button" onClick={toggleTheme}><span>{theme === 'light' ? 'Dark appearance' : 'Light appearance'}</span>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>
-                </div>
-                
                 <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);

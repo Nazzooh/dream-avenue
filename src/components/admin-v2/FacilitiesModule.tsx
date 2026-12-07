@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { useCreateFacility, useDeleteFacility, useFacilities, useUpdateFacility } from '@/hooks/useFacilities';
 import type { Facility } from '@/api/facilities';
-import { AdminLoadingFallback } from '../LoadingFallback';
 import { Button } from './Button';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
@@ -75,7 +74,7 @@ export default function FacilitiesModule() {
       is_active: form.get('status') === 'Active',
     };
     try {
-      if (editingFacility) await updateMutation.mutateAsync({ id: editingFacility.id, data });
+      if (editingFacility?.id) await updateMutation.mutateAsync({ id: editingFacility.id, data });
       else await createMutation.mutateAsync(data);
       toast.success(editingFacility ? 'Facility updated' : 'Facility added');
       closeEditor();
@@ -85,6 +84,7 @@ export default function FacilitiesModule() {
   };
 
   const toggleVisibility = async (facility: Facility) => {
+    if (!facility.id) return;
     try {
       await updateMutation.mutateAsync({ id: facility.id, data: { is_active: !facility.is_active } });
       toast.success(facility.is_active ? 'Facility hidden from the website' : 'Facility is now visible');
@@ -261,6 +261,7 @@ export default function FacilitiesModule() {
           cancelText="Cancel"
           isDangerous
           onConfirm={async () => {
+            if (!facilityToDelete.id) return;
             try {
               await deleteMutation.mutateAsync(facilityToDelete.id);
               toast.success('Facility deleted');

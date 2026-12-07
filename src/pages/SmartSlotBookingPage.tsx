@@ -1,26 +1,20 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Calendar as CalendarIcon, 
-  Clock, 
-  Sparkles, 
-  ArrowLeft, 
-  ArrowRight, 
-  Check, 
-  ShieldCheck, 
-  User, 
-  Phone, 
-  Mail, 
-  MessageSquare, 
-  Printer, 
-  MessageCircle, 
-  Building, 
-  Leaf, 
-  Utensils, 
-  Users,
-  AlertCircle
+import {
+Calendar as CalendarIcon,
+Clock,ArrowLeft,
+ArrowRight,
+Check,
+ShieldCheck,
+User,
+Phone,
+Mail,Printer,
+MessageCircle,
+Building,
+Leaf,
+Utensils
 } from 'lucide-react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate,useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { SEOHead } from '../components/SEOHead';
@@ -30,14 +24,13 @@ import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
 import { createBooking, normalizeTimes } from '@/api/createBooking';
 import { CONTACT_INFO } from '@/constants/contact';
-import { usePublicPreferences } from '@/context/PublicPreferences';
+
 
 const MANDATORY_CLEANING_FEE = 3000;
 const SHORT_DURATION_PRICE = 26000;
 const STANDARD_HALL_PRICE = 30000;
 
 export default function SmartSlotBookingPage() {
-  const { theme } = usePublicPreferences();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialDate = searchParams.get('date') || '';
@@ -106,7 +99,7 @@ export default function SmartSlotBookingPage() {
       base = SHORT_DURATION_PRICE;
       label = 'Short Duration Slot (4–5 Hours)';
     } else if (selectedPackage) {
-      base = selectedPackage.price > 0 ? selectedPackage.price : STANDARD_HALL_PRICE;
+      base = (selectedPackage.price ?? 0) > 0 ? selectedPackage.price ?? STANDARD_HALL_PRICE : STANDARD_HALL_PRICE;
       label = selectedPackage.name;
     } else {
       base = STANDARD_HALL_PRICE;
@@ -222,11 +215,11 @@ export default function SmartSlotBookingPage() {
   }, [bookingConfirmation]);
 
   return (
-    <div className="editorial-page public-theme booking-route-shell" data-public-theme={theme} style={{ minHeight: '100dvh', background: 'var(--hall-bg)', paddingTop: '90px', display: 'flex', flexDirection: 'column' }}>
+    <div className="editorial-page public-theme booking-route-shell" style={{ minHeight: '100dvh', background: 'var(--hall-bg)', paddingTop: '90px', display: 'flex', flexDirection: 'column' }}>
       <SEOHead
         title="Reserve Dream Avenue Event Hall | Online Booking Concierge"
         description="Check real-time date availability, select time slots, explore curated packages, and reserve Dream Avenue Event Hall in Calicut with complete transparent pricing."
-        url="https://dreamavenue.in/booking"
+        url="https://dream-avenue.in/booking"
       />
       <Navbar />
 
@@ -476,8 +469,8 @@ export default function SmartSlotBookingPage() {
                         const isSelected = selectedPackageId === pkg.id;
                         return (
                           <div
-                            key={pkg.id}
-                            onClick={() => setSelectedPackageId(pkg.id)}
+                            key={pkg.id ?? pkg.name}
+                            onClick={() => setSelectedPackageId(pkg.id ?? null)}
                             style={{
                               background: isSelected ? '#EDF6DE' : '#FFFFFF',
                               border: isSelected ? '2px solid #537517' : '1px solid #E8E3DA',

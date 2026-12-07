@@ -161,8 +161,8 @@ export const bookingCreateSchema = z.object({
 export const bookingUpdateSchema = bookingCreateSchema.partial();
 
 export type Booking = z.infer<typeof bookingSchema>;
-export type BookingCreate = z.infer<typeof bookingCreateSchema>;
-export type BookingUpdate = z.infer<typeof bookingUpdateSchema>;
+export type BookingCreate = z.input<typeof bookingCreateSchema>;
+export type BookingUpdate = z.input<typeof bookingUpdateSchema>;
 export type BookingStatus = z.infer<typeof bookingStatusSchema>;
 
 // Helper to get status color

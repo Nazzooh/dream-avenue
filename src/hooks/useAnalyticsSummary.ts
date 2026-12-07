@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/utils/supabase/client";
-import { getAnalyticsSummary, updateAnalyticsSummary, analyticsKeys } from "../api/analytics";
+import { getAnalyticsSummary,updateAnalyticsSummary } from "../api/analytics";
 import type { AnalyticsSummary } from "../api/analytics";
 
 export const analyticsSummaryKeys = {
@@ -91,7 +91,7 @@ export function useUpdateAnalyticsSummary() {
 
       return { previousData };
     },
-    onError: (err: any, variables, context) => {
+    onError: (err: any, _variables, context) => {
       // Rollback on error (but don't throw for permission errors)
       if (context?.previousData) {
         queryClient.setQueryData(

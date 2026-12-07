@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, User, Phone, Mail, Users, Calendar, Clock, 
-  Package, FileText, DollarSign, Trash2, Plus, Check, Loader2 
+import {
+X,User,Calendar,Clock,
+Package,DollarSign,Check,Loader2
 } from 'lucide-react';
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
@@ -478,8 +478,8 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                       {packages.map(pkg => (
                         <motion.div
-                          key={pkg.id}
-                          onClick={() => setSelectedPackageId(pkg.id)}
+                          key={pkg.id ?? pkg.name}
+                          onClick={() => setSelectedPackageId(pkg.id ?? '')}
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           style={{
@@ -513,7 +513,7 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                             {pkg.name}
                           </div>
                           <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#C8D46B' }}>
-                            ₹{pkg.price.toLocaleString('en-IN')}
+                            ₹{(pkg.price ?? 0).toLocaleString('en-IN')}
                           </div>
                         </motion.div>
                       ))}

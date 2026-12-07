@@ -1,11 +1,7 @@
 // /src/components/admin/BookingDetailsModal.tsx
-import React, { useEffect, useState } from "react";
+import { useEffect,useState } from "react";
 import {
-  confirmBooking,
-  cancelBooking,
-  updateBookingDetails,
-  updateBookingExtras,
-  getBookingActions
+confirmBooking,getBookingActions
 } from "@/api/adminBookings";
 import { log } from "@/lib/logger";
 import { supabase } from "@/lib/supabase";
@@ -16,7 +12,7 @@ type Props = {
   onClose?: () => void;
 };
 
-export default function BookingDetailsModal({ bookingId, adminId, onClose }: Props) {
+export default function BookingDetailsModal({ bookingId, onClose }: Props) {
   const [actions, setActions] = useState<any[]>([]);
   const [loadingActions, setLoadingActions] = useState(false);
   const [error, setError] = useState<string | null>(null);

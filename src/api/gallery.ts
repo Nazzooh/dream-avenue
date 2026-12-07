@@ -2,6 +2,7 @@
 import { supabase } from "@/utils/supabase/client";
 import { GalleryItem, GalleryCreate, GalleryUpdate, gallerySchema } from "../schemas/gallery";
 
+
 // GET all gallery items with optional category filter
 export const getGalleryItems = async (category?: string): Promise<GalleryItem[]> => {
   let query = supabase.from('gallery').select('*').order('created_at', { ascending: false });

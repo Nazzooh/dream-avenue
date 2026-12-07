@@ -1,59 +1,13 @@
 // components/admin-v2/AnalyticsSettingsModule.tsx — Analytics Settings Module
 // Single-row update with Realtime sync and Dream Avenue pastel theme
 
-import React, { motion } from 'motion/react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Calendar, Users, Heart, Save, RefreshCw, TrendingUp, AlertCircle, Sparkles, Database, Zap, Globe } from 'lucide-react';
 import { useAnalyticsSummary, useUpdateAnalyticsSummary } from '@/hooks/useAnalyticsSummary';
 import { useAuth } from '@/auth/useAuth';
 import { toast } from 'sonner';
 
-interface AnimatedNumberProps {
-  value: number;
-  color: string;
-  unit?: string;
-}
-
-function AnimatedNumber({ value, color, unit = '' }: AnimatedNumberProps) {
-  const [displayValue, setDisplayValue] = useState(value);
-
-  useEffect(() => {
-    // Animate number transition
-    const duration = 800;
-    const steps = 30;
-    const stepValue = (value - displayValue) / steps;
-    const stepDuration = duration / steps;
-
-    let currentStep = 0;
-    const interval = setInterval(() => {
-      currentStep++;
-      if (currentStep <= steps) {
-        setDisplayValue(prev => Math.round(prev + stepValue));
-      } else {
-        setDisplayValue(value);
-        clearInterval(interval);
-      }
-    }, stepDuration);
-
-    return () => clearInterval(interval);
-  }, [value]);
-
-  return (
-    <motion.span
-      key={value}
-      initial={{ scale: 1.2, opacity: 0.7 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      style={{
-        fontSize: '2.5rem',
-        fontWeight: '700',
-        color: color,
-        fontFamily: 'Poppins, sans-serif',
-      }}
-    >
-      {displayValue}{unit}
-    </motion.span>
-  );
-}
 
 interface MetricInputCardProps {
   icon: React.ElementType;

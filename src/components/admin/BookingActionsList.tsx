@@ -1,5 +1,4 @@
 // src/components/admin/BookingActionsList.tsx
-import React from "react";
 
 interface BookingAction {
   id: string;

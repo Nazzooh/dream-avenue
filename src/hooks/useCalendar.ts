@@ -68,7 +68,7 @@ export function useBlockDate() {
       log.info("[useBlockDate] Blocking date", payload);
       return await blockDate(payload);
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       log.info("[useBlockDate] Date blocked successfully", data);
       toast.success("Date blocked successfully");
       
@@ -93,7 +93,7 @@ export function useUnblockDate() {
       log.info("[useUnblockDate] Unblocking date", { date, admin_id });
       return await unblockDate(date, admin_id);
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       log.info("[useUnblockDate] Date unblocked successfully", data);
       toast.success("Date unblocked successfully");
       
@@ -118,7 +118,7 @@ export function useCreateManualBooking() {
       log.info("[useCreateManualBooking] Creating manual booking", payload);
       return await createManualBooking(payload);
     },
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       log.info("[useCreateManualBooking] Manual booking created successfully", data);
       toast.success("Manual booking created successfully");
       

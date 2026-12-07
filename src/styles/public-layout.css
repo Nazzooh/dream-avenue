@@ -1,0 +1,37 @@
+:root { color-scheme: light; --page-gutter: 16px; --section-space: 48px; }
+@media (min-width: 480px) { :root { --page-gutter: 20px; --section-space: 56px; } }
+@media (min-width: 768px) { :root { --page-gutter: 32px; --section-space: 72px; } }
+@media (min-width: 1024px) { :root { --page-gutter: 48px; --section-space: 88px; } }
+.editorial-page :is(#facilities, #packages, #events, #gallery, #faq, #location) {
+  padding: var(--section-space) var(--page-gutter) !important;
+}
+@media (max-width: 1023px) {
+  .editorial-page .navbar .container { padding-inline: var(--page-gutter) !important; box-sizing: border-box; }
+  .navbar :is(.navbar-mobile-toggle, .navbar-phone-shortcut) { min-width: 44px; min-height: 44px; }
+  .editorial-page :is(.mobile-card-rail:not(.mobile-gallery-rail), .expanded-gallery-grid, .package-list) {
+    display: grid !important;
+    grid-template-columns: repeat(var(--card-columns, 1), minmax(0, 1fr)) !important;
+    margin-inline: 0;
+  }
+  .mobile-rail-card { min-width: 0; }
+  .package-list { overflow: visible !important; cursor: auto !important; }
+  .package-list > * { min-width: 0; }
+  #packages button[aria-label*="Package"] { display: none !important; }
+}
+@media (min-width: 768px) { .editorial-page { --card-columns: 2; } }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .venue-hero .venue-hero__courtyard { inset-inline: auto 0; width: 34%; overflow: hidden; }
+  .venue-hero .venue-hero__content { width: 61%; margin-inline-start: 0; }
+}
+@media (max-width: 767px) {
+  .cookie-consent-sheet { max-height: 55dvh; overflow-y: auto; border-radius: 16px 16px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)) !important; }
+  .cookie-consent-sheet > div { display: grid !important; gap: 12px !important; }
+  .cookie-consent-sheet button { min-height: 44px; }
+  #root:has(.admin-login-shell) .cookie-consent-sheet {
+    position: static !important;
+    inset: auto !important;
+    margin: 16px var(--page-gutter) !important;
+    max-height: none;
+    border-radius: 16px;
+  }
+}

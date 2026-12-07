@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { 
   Calendar, Phone, Mail, User, Users, Clock, 
   MessageSquare, X, Check, AlertCircle, XCircle,
@@ -17,9 +17,9 @@ import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { formatAdminHistory } from '@/utils/formatAdminHistory';
 import { adminUpdateBookingDetails } from '@/api/bookings';
-import { getBookingActions, confirmBooking, adminUpdateBookingExtras, adminUpdateBookingConsultation, getBookingWorkflowHistory } from '@/api/adminBookings';
+import { getBookingActions, adminUpdateBookingExtras, adminUpdateBookingConsultation, getBookingWorkflowHistory } from '@/api/adminBookings';
 
-function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDelete, formatDate, formatTime, formatEventType, formatTimeSlot, updateStatusMutation, refetchBookings }: {
+function BookingDetailsModal({ booking, onClose, onStatusUpdate, onDelete, formatDate, formatTime, formatEventType, formatTimeSlot, updateStatusMutation, refetchBookings }: {
   booking: Booking;
   onClose: () => void;
   onStatusUpdate: (id: string, status: BookingStatus, note?: string, appointmentAt?: string | null, contactOutcome?: string | null) => void;
@@ -198,43 +198,6 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
     }
   }, [editTimeSlot]);
 
-  const handleConfirmBooking = async () => {
-    try {
-      // Get current admin session
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.user?.id) {
-        toast.error('Admin session not found. Please log in again.');
-        return;
-      }
-
-      const adminId = session.user.id;
-      
-      console.log('🔄 Confirming booking:', { bookingId: booking.id, adminId });
-      
-      // Call the confirmBooking function
-      await confirmBooking({ bookingId: booking.id!, adminId });
-      
-      toast.success(
-        <div>
-          <strong>Booking Confirmed!</strong>
-          <p style={{ fontSize: '0.875rem', marginTop: '4px', opacity: 0.9 }}>
-            ✓ Date automatically blocked in calendar
-          </p>
-        </div>,
-        { duration: 4000 }
-      );
-      
-      // Refresh bookings list
-      refetchBookings();
-      
-      // Close modal
-      onClose();
-    } catch (error: any) {
-      console.error('❌ Confirm booking failed:', error);
-      toast.error(error.message || 'Failed to confirm booking. Please try again.');
-    }
-  };
 
   const handleSaveNotes = async () => {
     if (!booking.id) return;
@@ -646,7 +609,7 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
                     <AdminSelect ariaLabel="Package" value={editPackageId} placeholder="Select a package…" onValueChange={(value) => {
                       setEditPackageId(value);
                       setPackageChanged(true);
-                    }} options={allPackages.map((pkg) => ({ value: pkg.id, label: `${pkg.name} - ₹${pkg.price?.toLocaleString() || 0}` }))} />
+                    }} options={allPackages.map((pkg) => ({ value: pkg.id ?? '', label: `${pkg.name} - ₹${pkg.price?.toLocaleString() || 0}` }))} />
                     {packageChanged && (
                       <p className="mt-2 text-[clamp(0.75rem,1.5vw,0.875rem)] italic" style={{ color: '#F4B942' }}>
                         ⚠ Package changed — price will be recalculated on save

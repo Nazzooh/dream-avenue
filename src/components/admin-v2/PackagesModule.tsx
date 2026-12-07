@@ -1,9 +1,8 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowUpDown, Check, Edit3, Image as ImageIcon, IndianRupee, ListPlus, Loader2, PackageOpen, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowUpDown,Check,Edit3,IndianRupee,ListPlus,Loader2,PackageOpen,Plus,Search,Trash2,X } from 'lucide-react';
 import { useAllPackages, useCreatePackage, useDeletePackage, useUpdatePackage } from '@/hooks/usePackages';
 import type { Package as PackageData } from '@/schemas/packages';
-import { AdminLoadingFallback } from '../LoadingFallback';
 import { Button } from './Button';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
@@ -70,6 +69,7 @@ export default function PackagesModule() {
       price: priceInput ? Number(priceInput) : null,
       features: features.map((feature) => feature.trim()).filter(Boolean),
       image_url: imageUrl || '',
+      is_featured: editingPackage?.is_featured ?? false,
       is_active: form.get('status') === 'Active',
     };
     try {

@@ -294,7 +294,7 @@ export async function adminUpdateBookingDetails({
 }
 
 // ✅ SECTION 3 — Confirm booking RPC
-export async function confirmBooking(bookingId, adminId) {
+export async function confirmBooking(bookingId: string, adminId: string) {
   console.log("[API] Calling admin_confirm_booking RPC", {
     bookingId,
     adminId,
@@ -314,7 +314,7 @@ export async function confirmBooking(bookingId, adminId) {
 }
 
 // ✅ SECTION 4 — Get booking actions RPC
-export async function getBookingActions(bookingId) {
+export async function getBookingActions(bookingId: string) {
   console.log("[API] Fetching booking actions", { bookingId });
 
   const { data, error } = await supabase.rpc("get_booking_actions", {
