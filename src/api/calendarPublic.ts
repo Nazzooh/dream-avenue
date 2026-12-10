@@ -3,28 +3,11 @@ import { supabase } from '../lib/supabase';
 export async function fetchPublicCalendarMonth(year: number, month: number) {
   console.log("[Public Calendar] Fetching", year, month);
 
-  // 1️⃣ Try RPC first
-  try {
-    const { data, error } = await supabase.rpc("get_calendar_month", {
-      p_year: year,
-      p_month: month,
-    });
-
-    if (!error && data) {
-      console.log("[Public Calendar] RPC result", data);
-      return data;
-    }
-
-    if (error) {
-      console.warn("[Public Calendar] RPC failed", error);
-    }
-  } catch (err) {
-    console.warn("[Public Calendar] RPC exception", err);
-  }
-
-  // 2️⃣ Fallback to public view
+  // The month RPC has already been attempted by the caller. Read the public
+  // view directly here so an empty RPC response does not trigger the same call
+  // a second time.
   const fromDate = `${year}-${String(month).padStart(2, "0")}-01`;
-  const toDate = `${year}-${String(month).padStart(2, "0")}-32`;
+  const toDate = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
 
   const { data: viewData, error: viewError } = await supabase
     .from("public_availability")

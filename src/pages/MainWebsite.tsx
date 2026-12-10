@@ -1,4 +1,4 @@
-﻿import { motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Suspense, lazy } from 'react';
 import { SEOHead } from '../components/SEOHead';
 import { Navbar } from '../components/Navbar';
@@ -36,7 +36,7 @@ export function MainWebsite() {
         type="event"
         title="Dream Avenue Event Hall | Weddings, Receptions & Events in Calicut"
         description="A contemporary event hall for weddings, receptions, family milestones, and business gatherings in Kozhikode, Kerala. Explore the venue and check availability."
-        url="https://dreamavenue.in/"
+        url="https://dream-avenue.in/"
         faqs={FAQ_ITEMS}
       />
 

@@ -3,10 +3,10 @@
 > A contemporary event hall for weddings, receptions, family milestones, and business gatherings in Kozhikode (Calicut), Kerala.
 
 ## Main pages
-- [Home](https://dreamavenue.in/): Venue overview, facilities, packages, gallery, FAQs, and contact details.
-- [Online booking](https://dreamavenue.in/booking): Check date availability, choose a package and time slot, and send a booking request.
-- [Terms and venue guidelines](https://dreamavenue.in/terms-and-conditions): Read the published venue-use and booking policies.
-- [Privacy policy](https://dreamavenue.in/privacy-policy): Read how the website handles visitor and enquiry data.
+- [Home](https://dream-avenue.in/): Venue overview, facilities, packages, gallery, FAQs, and contact details.
+- [Online booking](https://dream-avenue.in/booking): Check date availability, choose a package and time slot, and send a booking request.
+- [Terms and venue guidelines](https://dream-avenue.in/terms-and-conditions): Read the published venue-use and booking policies.
+- [Privacy policy](https://dream-avenue.in/privacy-policy): Read how the website handles visitor and enquiry data.
 
 ## Venue details
 - **Name:** Dream Avenue Event Hall
