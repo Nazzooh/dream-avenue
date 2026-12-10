@@ -11,7 +11,10 @@ export const getPackages = async (): Promise<Package[]> => {
     .order('order_index', { ascending: true });
   
   if (error) throw new Error(error.message);
-  return packageSchema.array().parse(data || []);
+  return packageSchema.array().parse(data || []).map((pkg) => ({
+    ...pkg,
+    features: (pkg.features || []).filter((feature) => feature.trim().toLowerCase() !== 'test'),
+  }));
 };
 
 // GET all packages for admin (includes inactive)
