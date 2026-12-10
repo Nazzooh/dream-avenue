@@ -4,9 +4,11 @@ import { HelmetProvider } from 'react-helmet-async';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Toaster } from 'sonner';
+import { MotionConfig } from 'motion/react';
 import AdminErrorBoundary from './components/admin-v2/AdminErrorBoundary';
 import { AdminWorkspaceShell } from './components/admin-v2/AdminLayout';
 import { CookieConsent } from './components/CookieConsent';
+import { SEOHead } from './components/SEOHead';
 import { AdminLoadingFallback, LoadingFallback } from './components/LoadingFallback';
 import { MainWebsite } from './pages/MainWebsite';
 import { ProtectedRoute } from '@/auth/ProtectedRoute';
@@ -25,6 +27,7 @@ import './styles/admin-completion.css';
 import './styles/admin-responsive.css';
 import './styles/editorial-theme.css';
 import './styles/policies.css';
+import './styles/motion-polish.css';
 
 const SmartSlotBookingPage = lazy(() => import('./pages/SmartSlotBookingPage'));
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
@@ -68,9 +71,10 @@ export default function App() {
   }, []);
 
   return (
-    <HelmetProvider>
-      <QueryClientProvider client={queryClient}>
-        <Router>
+    <MotionConfig reducedMotion="user">
+      <HelmetProvider>
+        <QueryClientProvider client={queryClient}>
+          <Router>
           <Suspense fallback={<LoadingFallback />}>
             <Routes>
               <Route path="/" element={<PublicPreferencesProvider><MainWebsite /></PublicPreferencesProvider>} />
@@ -79,10 +83,10 @@ export default function App() {
               <Route path="/terms-and-conditions" element={<PublicPreferencesProvider><TermsAndConditions /></PublicPreferencesProvider>} />
               <Route path="/terms" element={<PublicPreferencesProvider><TermsAndConditions /></PublicPreferencesProvider>} />
               <Route path="/privacy-policy" element={<PublicPreferencesProvider><PrivacyPolicy /></PublicPreferencesProvider>} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin/reset-password" element={<AdminResetPassword />} />
+              <Route path="/admin/login" element={<><SEOHead noindex title="Staff Sign In | Dream Avenue Event Hall" /><AdminLogin /></>} />
+              <Route path="/admin/reset-password" element={<><SEOHead noindex title="Reset Staff Password | Dream Avenue Event Hall" /><AdminResetPassword /></>} />
 
-              <Route element={<AdminErrorBoundary><Outlet /></AdminErrorBoundary>}>
+              <Route element={<AdminErrorBoundary><SEOHead noindex title="Staff Workspace | Dream Avenue Event Hall" /><Outlet /></AdminErrorBoundary>}>
                 <Route path="/admin" element={<AdminWorkspaceShell />}>
                   <Route index element={protectedAdminPage(<AdminDashboard />)} />
                   <Route path="dashboard" element={protectedAdminPage(<AdminDashboard />)} />
@@ -104,12 +108,13 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
-        </Router>
+          </Router>
 
-        <Toaster position="top-right" richColors />
-        <CookieConsent />
-        {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
-      </QueryClientProvider>
-    </HelmetProvider>
+          <Toaster position="top-right" richColors />
+          <CookieConsent />
+          {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+        </QueryClientProvider>
+      </HelmetProvider>
+    </MotionConfig>
   );
 }

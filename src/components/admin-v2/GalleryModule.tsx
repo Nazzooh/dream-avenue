@@ -7,7 +7,6 @@ import { FormSelect } from './FormSelect';
 import { FormTextarea } from './FormTextarea';
 import { Button } from './Button';
 import { ImageUploadField } from './ImageUploadField';
-import { DeleteGalleryConfirmModal } from './DeleteGalleryConfirmModal';
 import { toast } from 'sonner';
 import { 
   useGalleryItems, 
@@ -36,6 +35,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { AdminLoadingFallback } from '../LoadingFallback';
 import { GalleryItem } from '@/schemas/gallery';
 import { AdminSelect } from './AdminSelect';
+import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
 
 const categoryOptions = [
   { value: 'weddings', label: 'Weddings' },
@@ -61,7 +61,6 @@ export default function GalleryModule() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingImage, setEditingImage] = useState<GalleryItem | null>(null);
   const [isReadOnlyView, setIsReadOnlyView] = useState(false);
-  const [deleteConfirmImage, setDeleteConfirmImage] = useState<GalleryItem | null>(null);
 
   // Form states
   const [title, setTitle] = useState('');
@@ -76,6 +75,7 @@ export default function GalleryModule() {
   const createMutation = useCreateGalleryItem();
   const updateMutation = useUpdateGalleryItem();
   const deleteMutation = useDeleteGalleryItem();
+  const { schedule: scheduleDelete } = useDelayedUndoDelete();
 
   // Reset form helper
   const resetForm = () => {
@@ -115,17 +115,8 @@ export default function GalleryModule() {
       toast.error('Only Owner, Developer, or Manager accounts can delete gallery items.');
       return;
     }
-    setDeleteConfirmImage(image);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteConfirmImage?.id) return;
-    try {
-      await deleteMutation.mutateAsync(deleteConfirmImage.id);
-      setDeleteConfirmImage(null);
-    } catch (error: any) {
-      console.error('Delete error:', error);
-    }
+    if (!image.id) return;
+    scheduleDelete(`gallery:${image.id}`, image.title || 'Gallery photo', () => deleteMutation.mutateAsync(image.id!));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -654,14 +645,6 @@ export default function GalleryModule() {
         </form>
       </Modal>
 
-      {/* 8. Delete Confirmation Modal */}
-      <DeleteGalleryConfirmModal
-        item={deleteConfirmImage}
-        isOpen={Boolean(deleteConfirmImage)}
-        onClose={() => setDeleteConfirmImage(null)}
-        onConfirm={handleConfirmDelete}
-        isDeleting={deleteMutation.isPending}
-      />
     </AdminLayout>
   );
 }

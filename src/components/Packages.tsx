@@ -8,14 +8,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
-  Users,
-  CheckCircle2,
-  Clock,
-  Sparkle
 } from 'lucide-react';
 import { usePackages } from '@/hooks/usePackages';
 import { CardSkeleton } from './SkeletonLoader';
 import { Package } from '@/schemas/packages';
+import { SpotlightSurface } from '@/components/motion/PointerEffects';
 
 const FALLBACK_PACKAGES: Package[] = [
   {
@@ -31,6 +28,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Uninterrupted Generator Power Backup'
     ],
     price: 40000,
+    is_featured: false,
+    is_active: true,
     created_at: new Date().toISOString()
   },
   {
@@ -46,6 +45,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Power Generator Backup'
     ],
     price: 35000,
+    is_featured: false,
+    is_active: true,
     created_at: new Date().toISOString()
   },
   {
@@ -61,6 +62,8 @@ const FALLBACK_PACKAGES: Package[] = [
       'Uninterrupted Power Backup'
     ],
     price: 30000,
+    is_featured: false,
+    is_active: true,
     created_at: new Date().toISOString()
   }
 ];
@@ -313,9 +316,10 @@ export function Packages() {
                 : 'Custom Quote';
 
               return (
-                <div
-                  key={pkg.id || index}
+                <SpotlightSurface key={pkg.id || index}>
+                <motion.div
                   className="package-card"
+                  whileTap={{ scale: 0.99 }}
                   style={{
                     flex: '0 0 clamp(320px, 84vw, 380px)',
                     scrollSnapAlign: 'start',
@@ -537,7 +541,8 @@ export function Packages() {
                     <span>Select Plan & Reserve</span>
                     <ArrowRight size={16} />
                   </button>
-                </div>
+                </motion.div>
+                </SpotlightSurface>
               );
             })}
           </div>

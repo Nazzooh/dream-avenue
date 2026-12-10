@@ -1,5 +1,6 @@
 import React from 'react';
 import { Edit2, Trash2, Eye } from 'lucide-react';
+import { ExpandingActionButton } from './ExpandingActionButton';
 
 interface Column {
   key: string;
@@ -73,31 +74,13 @@ export function DataTable({ columns, data, onEdit, onDelete, onView, loading }: 
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       {onView && (
-                        <button
-                          onClick={() => onView(row)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#98CD00] hover:bg-[#B6F500]/10 transition-colors"
-                          title="View"
-                        >
-                          <Eye className="w-4 h-4 text-[#98CD00]" />
-                        </button>
+                        <ExpandingActionButton label="View" icon={<Eye className="w-4 h-4" />} onClick={() => onView(row)} />
                       )}
                       {onEdit && (
-                        <button
-                          onClick={() => onEdit(row)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#B6F500] hover:bg-[#B6F500]/10 transition-colors"
-                          title="Edit"
-                        >
-                          <Edit2 className="w-4 h-4 text-[#98CD00]" />
-                        </button>
+                        <ExpandingActionButton label="Edit" icon={<Edit2 className="w-4 h-4" />} onClick={() => onEdit(row)} />
                       )}
                       {onDelete && (
-                        <button
-                          onClick={() => onDelete(row)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#E74C3C] hover:bg-[#E74C3C]/10 transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4 text-[#E74C3C]" />
-                        </button>
+                        <ExpandingActionButton label="Delete" icon={<Trash2 className="w-4 h-4" />} onClick={() => onDelete(row)} variant="danger" />
                       )}
                     </div>
                   </td>

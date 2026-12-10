@@ -4,12 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { CONTACT_INFO } from '@/constants/contact';
+import { SEOHead } from '@/components/SEOHead';
 
 export default function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#FAF8F5' }}>
+      <SEOHead noindex title="Page Not Found | Dream Avenue Event Hall" description="The requested page could not be found." />
       <Navbar />
 
       <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '130px 24px 60px' }}>

@@ -1,5 +1,7 @@
 import { ArrowRight, CalendarDays, Leaf, MapPin, Sparkles, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { MagneticWrapper } from '@/components/motion/PointerEffects';
 
 /**
  * A deliberately static hero. It avoids scroll listeners, pinning, springs and
@@ -30,7 +32,9 @@ export function Hero() {
           <h1>Made for gatherings<br /><em>worth remembering.</em></h1>
           <p>A warm, well-appointed event hall for weddings, receptions, family milestones and business gatherings.</p>
           <div className="venue-hero__actions">
-            <button type="button" onClick={() => navigate('/booking')} className="venue-hero__cta"><CalendarDays size={18} /> Check availability <ArrowRight size={17} /></button>
+            <MagneticWrapper maxOffset={4}>
+              <motion.button type="button" onClick={() => navigate('/booking')} className="venue-hero__cta" whileTap={{ scale: 0.97 }}><CalendarDays size={18} /> Check availability <ArrowRight size={17} /></motion.button>
+            </MagneticWrapper>
             <a href="#facilities" className="venue-hero__secondary">Explore the hall</a>
           </div>
           <div className="venue-hero__proof" aria-label="Venue highlights"><span><Users size={15} /> 800 – 1,000+ guests</span><span><Leaf size={15} /> Central AC & parking</span></div>

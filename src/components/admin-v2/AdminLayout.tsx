@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
@@ -26,6 +27,14 @@ const routeMap: Record<string, { title: string; id: string }> = {
 
 const AdminShellContext = createContext(false);
 
+const formatBuildDate = (value: string, includeTime = false) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return includeTime
+    ? date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+    : date.toLocaleDateString('en-IN', { dateStyle: 'medium' });
+};
+
 interface AdminLayoutProps {
   children: ReactNode;
 }
@@ -34,7 +43,7 @@ function AdminWorkspaceFrame({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
-  const { loading, verified, isAdmin } = useAdminGuard();
+  const { loading, verified, isAdmin, profile } = useAdminGuard();
   const currentRoute = routeMap[location.pathname] || { title: 'Dream Avenue Admin', id: 'dashboard' };
 
   if (loading || !verified) {
@@ -77,6 +86,25 @@ function AdminWorkspaceFrame({ children }: AdminLayoutProps) {
                 © {new Date().getFullYear()} Dream Avenue · Designed and developed by{' '}
                 <a href="https://nasooh.in" target="_blank" rel="noopener noreferrer">Nasooh</a>
               </p>
+              {profile?.role === 'developer' && (
+                <details className="admin-build-metadata">
+                  <summary className="admin-build-metadata__badge">
+                    <span>v{__BUILD_VERSION__}</span>
+                    <span>Build info</span>
+                    <ChevronDown size={13} aria-hidden="true" />
+                  </summary>
+                  <div className="admin-build-metadata__panel">
+                    <dl>
+                      <div><dt>Version tag</dt><dd>v{__BUILD_VERSION__}</dd></div>
+                      <div><dt>Last release / commit</dt><dd><time dateTime={__BUILD_COMMIT_DATE__}>{formatBuildDate(__BUILD_COMMIT_DATE__)}</time></dd></div>
+                      <div><dt>Build timestamp</dt><dd><time dateTime={__BUILD_TIMESTAMP__}>{formatBuildDate(__BUILD_TIMESTAMP__, true)}</time></dd></div>
+                      <div><dt>Commit SHA</dt><dd><code>{__BUILD_COMMIT__}</code></dd></div>
+                      <div><dt>Branch</dt><dd>{__BUILD_BRANCH__}</dd></div>
+                      <div><dt>Environment</dt><dd>{__BUILD_ENVIRONMENT__}</dd></div>
+                    </dl>
+                  </div>
+                </details>
+              )}
             </footer>
           </main>
         </div>

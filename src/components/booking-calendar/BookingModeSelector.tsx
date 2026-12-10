@@ -69,15 +69,11 @@ export function BookingModeSelector({ selectedMode, onModeChange }: BookingModeS
               whileTap={{ scale: 0.98 }}
               style={{
                 padding: '16px',
-                background: isSelected
-                  ? 'linear-gradient(135deg, #B6F500, #A4DD00)'
-                  : '#FFFFFF',
-                border: isSelected
-                  ? '2px solid #B6F500'
-                  : '2px solid rgba(182, 245, 0, 0.2)',
+                background: '#FFFFFF',
+                border: isSelected ? '2px solid #B6F500' : '2px solid rgba(182, 245, 0, 0.2)',
                 borderRadius: '12px',
                 cursor: 'pointer',
-                transition: 'all 0.3s ease',
+                transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
                 boxShadow: isSelected
                   ? '0 8px 24px rgba(182, 245, 0, 0.25)'
                   : '0 2px 8px rgba(0, 0, 0, 0.04)',
@@ -85,6 +81,14 @@ export function BookingModeSelector({ selectedMode, onModeChange }: BookingModeS
                 overflow: 'hidden',
               }}
             >
+              {isSelected && (
+                <motion.span
+                  layoutId="booking-mode-pill"
+                  aria-hidden="true"
+                  style={{ position: 'absolute', inset: 0, zIndex: 0, borderRadius: '10px', background: 'linear-gradient(135deg, rgba(182, 245, 0, 0.28), rgba(164, 221, 0, 0.18))' }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
               {/* Selection indicator */}
               {isSelected && (
                 <motion.div
@@ -106,6 +110,8 @@ export function BookingModeSelector({ selectedMode, onModeChange }: BookingModeS
 
               <div
                 style={{
+                  position: 'relative',
+                  zIndex: 1,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',

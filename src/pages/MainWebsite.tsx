@@ -1,10 +1,11 @@
 ﻿import { motion } from 'motion/react';
-import React, { Suspense, lazy } from 'react';
+import { Suspense, lazy } from 'react';
 import { SEOHead } from '../components/SEOHead';
 import { Navbar } from '../components/Navbar';
 import { Hero } from '../components/Hero';
 import { Stats } from '../components/Stats';
 import { usePublicPreferences } from '@/context/PublicPreferences';
+import { FAQ_ITEMS } from '@/constants/faq';
 
 // Lazy load below-the-fold sections for optimized performance
 const Packages = lazy(() => import('../components/Packages').then(m => ({ default: m.Packages })));
@@ -31,7 +32,13 @@ export function MainWebsite() {
   return (
     <div className="editorial-page public-theme min-h-screen" data-public-theme={theme} style={{ background: 'var(--hall-bg)', color: 'var(--hall-ink)' }}>
       {/* SEO Meta Tags */}
-      <SEOHead />
+      <SEOHead
+        type="event"
+        title="Dream Avenue Event Hall | Weddings, Receptions & Events in Calicut"
+        description="A contemporary event hall for weddings, receptions, family milestones, and business gatherings in Kozhikode, Kerala. Explore the venue and check availability."
+        url="https://dreamavenue.in/"
+        faqs={FAQ_ITEMS}
+      />
 
       {/* Critical above-the-fold content */}
       <Navbar />
