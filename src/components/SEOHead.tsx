@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { CONTACT_INFO } from '@/constants/contact';
 
-export const SITE_URL = 'https://dreamavenue.in';
+export const SITE_URL = 'https://dream-avenue.in';
 export const SITE_NAME = 'Dream Avenue Event Hall';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 

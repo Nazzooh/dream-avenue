@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Calendar as CalendarIcon, 
@@ -236,7 +236,7 @@ export default function SmartSlotBookingPage() {
         title="Reserve Dream Avenue Event Hall | Online Booking Concierge"
         description="Check real-time date availability, select time slots, explore curated packages, and reserve Dream Avenue Event Hall in Calicut with complete transparent pricing."
         keywords="book Dream Avenue Event Hall, wedding hall booking Calicut, event venue availability Kozhikode, Feroke Road venue booking"
-        url="https://dreamavenue.in/booking"
+        url="https://dream-avenue.in/booking"
         breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Online Booking', url: '/booking' }]}
       />
       <Navbar />
