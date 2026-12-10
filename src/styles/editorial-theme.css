@@ -333,7 +333,7 @@
   .venue-hero { min-height: min(720px, 100svh); padding: 105px 16px 72px; align-items: start; }.venue-hero__content { width: min(100%, 500px); }.venue-hero h1 { font-size: clamp(3.1rem, 14vw, 4.2rem); }.venue-hero p { max-width: 360px; font-size: .96rem; }.venue-hero__actions { flex-direction: column; align-items: stretch; margin: 25px 0 20px; }.venue-hero__cta { justify-content: center; }.venue-hero__secondary { text-align: center; }.venue-hero__proof { gap: 9px; flex-direction: column; align-items: flex-start; }.venue-hero__courtyard { width: 141vw; height: 420px; right: -57%; bottom: -27px; opacity: .78; }.venue-hero__arch { border-width: 10px; }.venue-hero__lantern--two, .venue-hero__lantern--three { display: none; }.venue-hero__botanicals--top { right: -65px; transform: rotate(14deg) scale(.72); }.venue-hero__botanicals--lower { right: 24%; transform: rotate(-13deg) scale(.7); }.venue-hero__caption { left: 16px; bottom: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .venue-hero__cta { transition: none; } }
-@media (max-width: 340px) { .navbar-phone-shortcut { display: none !important; } }
+@media (max-width: 340px) { .navbar-phone-shortcut { display: none !important; }.venue-hero__courtyard { opacity: .25 !important; } }
 
 /* Booking Concierge Steps */
 .booking-stepper {
@@ -491,6 +491,24 @@
 /* FAQ Inner Theming */
 .public-theme[data-public-theme='dark'] .faq-item button {
   color: var(--hall-ink) !important;
+}
+
+.public-theme[data-public-theme='dark'] .faq-item button > div > span {
+  color: var(--hall-ink) !important;
+}
+
+.public-theme[data-public-theme='dark'] .faq-item button > div > div:first-child {
+  background-color: var(--hall-card-alt) !important;
+  border: 1px solid var(--hall-border-subtle);
+  color: var(--hall-gold) !important;
+}
+
+.public-theme[data-public-theme='dark'] .faq-item button > div:last-child {
+  color: var(--hall-ink-muted) !important;
+}
+
+.public-theme[data-public-theme='dark'] .faq-item > div > div {
+  color: var(--hall-ink-secondary) !important;
 }
 
 .public-theme[data-public-theme='dark'] .faq-item div[style*="#FAF4EB"],
