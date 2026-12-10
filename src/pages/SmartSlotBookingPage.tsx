@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
-  Sparkles, 
   ArrowLeft, 
   ArrowRight, 
   Check, 
@@ -11,16 +10,13 @@ import {
   User, 
   Phone, 
   Mail, 
-  MessageSquare, 
   Printer, 
   MessageCircle, 
   Building, 
   Leaf, 
   Utensils, 
-  Users,
-  AlertCircle
 } from 'lucide-react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { SEOHead } from '../components/SEOHead';
@@ -31,10 +27,17 @@ import { toast } from 'sonner';
 import { createBooking, normalizeTimes } from '@/api/createBooking';
 import { CONTACT_INFO } from '@/constants/contact';
 import { usePublicPreferences } from '@/context/PublicPreferences';
+import { RollingNumber } from '@/components/motion/RollingNumber';
 
 const MANDATORY_CLEANING_FEE = 3000;
 const SHORT_DURATION_PRICE = 26000;
 const STANDARD_HALL_PRICE = 30000;
+
+const bookingStepVariants = {
+  enter: (direction: 1 | -1) => ({ opacity: 0, x: direction * 18 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -18 }),
+};
 
 export default function SmartSlotBookingPage() {
   const { theme } = usePublicPreferences();
@@ -47,6 +50,11 @@ export default function SmartSlotBookingPage() {
 
   // 1-based Stage Navigation: 1: Date/Slot, 2: Package, 3: Event Details, 4: Contact, 5: Booking Pass
   const [currentStep, setCurrentStep] = useState<number>(1);
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1);
+  const moveToStep = (step: number) => {
+    setStepDirection(step >= currentStep ? 1 : -1);
+    setCurrentStep(step);
+  };
 
   // Form selections state
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
@@ -106,7 +114,8 @@ export default function SmartSlotBookingPage() {
       base = SHORT_DURATION_PRICE;
       label = 'Short Duration Slot (4–5 Hours)';
     } else if (selectedPackage) {
-      base = selectedPackage.price > 0 ? selectedPackage.price : STANDARD_HALL_PRICE;
+      const selectedPrice = Number(selectedPackage.price ?? 0);
+      base = selectedPrice > 0 ? selectedPrice : STANDARD_HALL_PRICE;
       label = selectedPackage.name;
     } else {
       base = STANDARD_HALL_PRICE;
@@ -146,7 +155,7 @@ export default function SmartSlotBookingPage() {
 
     if (!selectedDate) {
       toast.error('Please select an event date');
-      setCurrentStep(1);
+      moveToStep(1);
       return;
     }
     if (!fullName.trim() || fullName.trim().length < 2) {
@@ -199,7 +208,7 @@ export default function SmartSlotBookingPage() {
         mobile: mobile.trim(),
       });
 
-      setCurrentStep(5);
+      moveToStep(5);
       toast.success('Reservation request submitted successfully!');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
@@ -226,7 +235,9 @@ export default function SmartSlotBookingPage() {
       <SEOHead
         title="Reserve Dream Avenue Event Hall | Online Booking Concierge"
         description="Check real-time date availability, select time slots, explore curated packages, and reserve Dream Avenue Event Hall in Calicut with complete transparent pricing."
+        keywords="book Dream Avenue Event Hall, wedding hall booking Calicut, event venue availability Kozhikode, Feroke Road venue booking"
         url="https://dreamavenue.in/booking"
+        breadcrumbs={[{ name: 'Home', url: '/' }, { name: 'Online Booking', url: '/booking' }]}
       />
       <Navbar />
 
@@ -238,7 +249,7 @@ export default function SmartSlotBookingPage() {
               <button
                 type="button"
                 onClick={() => {
-                  if (currentStep > 1) setCurrentStep((prev) => prev - 1);
+                  if (currentStep > 1) moveToStep(currentStep - 1);
                   else navigate('/');
                 }}
                 style={{
@@ -277,7 +288,7 @@ export default function SmartSlotBookingPage() {
                   <div
                     key={s.step}
                     onClick={() => {
-                      if (s.step < currentStep) setCurrentStep(s.step);
+                      if (s.step < currentStep) moveToStep(s.step);
                     }}
                     style={{
                       cursor: s.step < currentStep ? 'pointer' : 'default',
@@ -317,15 +328,17 @@ export default function SmartSlotBookingPage() {
           >
             {/* Left Column: Stage Specific Content */}
             <div style={{ minWidth: 0 }}>
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={stepDirection}>
                 {/* STAGE 1: Date & Time Slot */}
                 {currentStep === 1 && (
                   <motion.div
                     key="step-1"
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    transition={{ duration: 0.3 }}
+                    custom={stepDirection}
+                    variants={bookingStepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: 'spring', stiffness: 300, damping: 32 }}
                   >
                     <div style={{ marginBottom: '24px' }}>
                       <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: '1.75rem', fontWeight: 700, color: '#1B221B', margin: '0 0 8px 0' }}>
@@ -374,7 +387,7 @@ export default function SmartSlotBookingPage() {
                             toast.error('Please pick an available date first');
                             return;
                           }
-                          setCurrentStep(2);
+                          moveToStep(2);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         style={{
@@ -404,10 +417,12 @@ export default function SmartSlotBookingPage() {
                 {currentStep === 2 && (
                   <motion.div
                     key="step-2"
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    transition={{ duration: 0.3 }}
+                    custom={stepDirection}
+                    variants={bookingStepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: 'spring', stiffness: 300, damping: 32 }}
                   >
                     <div style={{ marginBottom: '24px' }}>
                       <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: '1.75rem', fontWeight: 700, color: '#1B221B', margin: '0 0 8px 0' }}>
@@ -477,7 +492,7 @@ export default function SmartSlotBookingPage() {
                         return (
                           <div
                             key={pkg.id}
-                            onClick={() => setSelectedPackageId(pkg.id)}
+                            onClick={() => { if (pkg.id) setSelectedPackageId(pkg.id); }}
                             style={{
                               background: isSelected ? '#EDF6DE' : '#FFFFFF',
                               border: isSelected ? '2px solid #537517' : '1px solid #E8E3DA',
@@ -543,7 +558,7 @@ export default function SmartSlotBookingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <button
                         type="button"
-                        onClick={() => setCurrentStep(1)}
+                        onClick={() => moveToStep(1)}
                         style={{
                           padding: '14px 24px',
                           background: 'transparent',
@@ -561,7 +576,7 @@ export default function SmartSlotBookingPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCurrentStep(3);
+                          moveToStep(3);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         style={{
@@ -589,10 +604,12 @@ export default function SmartSlotBookingPage() {
                 {currentStep === 3 && (
                   <motion.div
                     key="step-3"
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    transition={{ duration: 0.3 }}
+                    custom={stepDirection}
+                    variants={bookingStepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: 'spring', stiffness: 300, damping: 32 }}
                   >
                     <div style={{ marginBottom: '24px' }}>
                       <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: '1.75rem', fontWeight: 700, color: '#1B221B', margin: '0 0 8px 0' }}>
@@ -755,7 +772,7 @@ export default function SmartSlotBookingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <button
                         type="button"
-                        onClick={() => setCurrentStep(2)}
+                        onClick={() => moveToStep(2)}
                         style={{
                           padding: '14px 24px',
                           background: 'transparent',
@@ -773,7 +790,7 @@ export default function SmartSlotBookingPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCurrentStep(4);
+                          moveToStep(4);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         style={{
@@ -801,10 +818,12 @@ export default function SmartSlotBookingPage() {
                 {currentStep === 4 && (
                   <motion.div
                     key="step-4"
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    transition={{ duration: 0.3 }}
+                    custom={stepDirection}
+                    variants={bookingStepVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: 'spring', stiffness: 300, damping: 32 }}
                   >
                     <div style={{ marginBottom: '24px' }}>
                       <h2 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: '1.75rem', fontWeight: 700, color: '#1B221B', margin: '0 0 8px 0' }}>
@@ -937,7 +956,7 @@ export default function SmartSlotBookingPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <button
                           type="button"
-                          onClick={() => setCurrentStep(3)}
+                          onClick={() => moveToStep(3)}
                           style={{
                             padding: '14px 24px',
                             background: 'transparent',
@@ -990,7 +1009,7 @@ export default function SmartSlotBookingPage() {
             <div className={`booking-folio ${isFolioOpen ? 'is-open' : ''}`} style={{ position: 'sticky', top: '100px' }}>
               <button type="button" className="booking-folio__toggle" onClick={() => setIsFolioOpen((value) => !value)} aria-expanded={isFolioOpen}>
                 <span>Stage {currentStep} · Estimated total</span>
-                <strong>₹{priceLedger.total.toLocaleString('en-IN')} {isFolioOpen ? '−' : '+'}</strong>
+                <strong>₹<RollingNumber value={priceLedger.total} /> {isFolioOpen ? '−' : '+'}</strong>
               </button>
               <div
                 style={{
@@ -1051,7 +1070,7 @@ export default function SmartSlotBookingPage() {
                       Estimated Total
                     </span>
                     <span style={{ fontFamily: "'Playfair Display', Georgia, serif", fontWeight: 700, color: '#1B221B', fontSize: '1.5rem' }}>
-                      ₹{priceLedger.total.toLocaleString('en-IN')}
+                      ₹<RollingNumber value={priceLedger.total} />
                     </span>
                   </div>
                 </div>
@@ -1066,9 +1085,9 @@ export default function SmartSlotBookingPage() {
           /* STAGE 5: Digital Booking Pass */
           <motion.div
             key="step-5"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4 }}
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 26 }}
             style={{ maxWidth: '680px', margin: '0 auto' }}
           >
             {bookingConfirmation && (

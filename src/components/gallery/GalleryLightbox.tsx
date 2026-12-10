@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { slideDirectionVariants } from '@/components/motion/motionPresets';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface GalleryLightboxProps {
   isOpen: boolean;
   images: any[];
   currentIndex: number;
+  direction: 1 | -1;
   onClose: () => void;
   onNext: () => void;
   onPrev: () => void;
@@ -14,6 +16,7 @@ export function GalleryLightbox({
   isOpen,
   images,
   currentIndex,
+  direction,
   onClose,
   onNext,
   onPrev,
@@ -88,21 +91,36 @@ export function GalleryLightbox({
             <ChevronLeft size={28} />
           </button>
 
-          <div
+          <motion.div
+            layoutId={`gallery-image-${currentImage.id || currentIndex}`}
             style={{ maxWidth: '900px', maxHeight: '80vh', position: 'relative' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={currentImage.image_url}
-              alt={currentImage.title || 'Dream Avenue Event Hall'}
-              style={{
-                maxWidth: '100%',
-                maxHeight: '75vh',
-                borderRadius: '16px',
-                objectFit: 'contain',
-                boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4)',
-              }}
-            />
+            <AnimatePresence custom={direction} mode="wait" initial={false}>
+              <motion.img
+                key={currentImage.id || currentIndex}
+                src={currentImage.image_url}
+                alt={currentImage.title || 'Dream Avenue Event Hall'}
+                custom={direction}
+                variants={{
+                  enter: (dir: 1 | -1) => slideDirectionVariants(dir).enter,
+                  center: (dir: 1 | -1) => slideDirectionVariants(dir).center,
+                  exit: (dir: 1 | -1) => slideDirectionVariants(dir).exit,
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+                style={{
+                  display: 'block',
+                  maxWidth: 'min(900px, 82vw)',
+                  maxHeight: '75vh',
+                  borderRadius: '16px',
+                  objectFit: 'contain',
+                  boxShadow: '0 20px 48px rgba(0, 0, 0, 0.4)',
+                }}
+              />
+            </AnimatePresence>
             {currentImage.title && (
               <div
                 style={{
@@ -116,7 +134,7 @@ export function GalleryLightbox({
                 {currentImage.title}
               </div>
             )}
-          </div>
+          </motion.div>
 
           <button
             type="button"

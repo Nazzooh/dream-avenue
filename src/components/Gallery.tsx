@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { Eye, ChevronDown } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { useGalleryItems } from '@/hooks/useGallery';
@@ -36,6 +37,7 @@ export function Gallery() {
   const { data: rawImages = [], isLoading } = useGalleryItems();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [navigationDirection, setNavigationDirection] = useState<1 | -1>(1);
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [showAll, setShowAll] = useState(false);
 
@@ -58,8 +60,14 @@ export function Gallery() {
   };
 
   const closeLightbox = () => setLightboxOpen(false);
-  const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % displayList.length);
-  const prevImage = () => setCurrentImageIndex((prev) => (prev - 1 + displayList.length) % displayList.length);
+  const nextImage = () => {
+    setNavigationDirection(1);
+    setCurrentImageIndex((prev) => (prev + 1) % displayList.length);
+  };
+  const prevImage = () => {
+    setNavigationDirection(-1);
+    setCurrentImageIndex((prev) => (prev - 1 + displayList.length) % displayList.length);
+  };
 
   return (
     <section id="gallery" style={{ background: '#FAF8F5', padding: '100px 24px', borderBottom: '1px solid #E8E3DA' }}>
@@ -150,7 +158,7 @@ export function Gallery() {
               }}
             >
               {visibleList.map((image: any, index: number) => (
-                <div
+                <motion.div
                   className="mobile-rail-card"
                   key={image.id || index}
                   onClick={() => openLightbox(index)}
@@ -165,18 +173,20 @@ export function Gallery() {
                     boxShadow: '0 4px 16px rgba(27, 34, 27, 0.04)',
                   }}
                 >
-                  <ImageWithFallback
-                    src={image.image_url}
-                    alt={image.title || 'Dream Avenue Event Hall'}
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      transition: 'transform 0.5s ease',
-                    }}
-                  />
+                  <motion.div layoutId={`gallery-image-${image.id || index}`} style={{ position: 'absolute', inset: 0 }}>
+                    <ImageWithFallback
+                      src={image.image_url}
+                      alt={image.title || 'Dream Avenue Event Hall'}
+                      loading="lazy"
+                      decoding="async"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        transition: 'transform 0.5s ease',
+                      }}
+                    />
+                  </motion.div>
                   <div
                     style={{
                       position: 'absolute',
@@ -216,7 +226,7 @@ export function Gallery() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
 
@@ -258,6 +268,7 @@ export function Gallery() {
           isOpen={lightboxOpen}
           images={displayList}
           currentIndex={currentImageIndex}
+          direction={navigationDirection}
           onClose={closeLightbox}
           onNext={nextImage}
           onPrev={prevImage}

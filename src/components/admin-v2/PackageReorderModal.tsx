@@ -1,19 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Modal } from './Modal';
-import { Button } from './Button';
-import { useReorderPackages } from '@/hooks/usePackages';
-import { Package } from '@/schemas/packages';
+import { useEffect, useState } from 'react';
+import { Reorder, useDragControls } from 'motion/react';
+import { toast } from 'sonner';
 import { GripVertical, IndianRupee, Loader2 } from 'lucide-react';
-import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { motion } from 'motion/react';
-
-// Utility to reorder items locally
-const reorder = (list: Package[], startIndex: number, endIndex: number): Package[] => {
-  const result = Array.from(list);
-  const [removed] = result.splice(startIndex, 1);
-  result.splice(endIndex, 0, removed);
-  return result;
-};
+import { Modal } from './Modal';
+import { useReorderPackages } from '@/hooks/usePackages';
+import type { Package } from '@/schemas/packages';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 interface PackageReorderModalProps {
   isOpen: boolean;
@@ -21,44 +13,34 @@ interface PackageReorderModalProps {
   packages: Package[];
 }
 
+const reorder = (list: Package[], start: number, end: number) => {
+  const next = [...list];
+  const [moved] = next.splice(start, 1);
+  next.splice(end, 0, moved);
+  return next;
+};
+
 export function PackageReorderModal({ isOpen, onClose, packages }: PackageReorderModalProps) {
   const [items, setItems] = useState<Package[]>([]);
   const reorderMutation = useReorderPackages();
 
-  // Initialize items when modal opens or packages change
   useEffect(() => {
-    if (isOpen && packages.length > 0) {
-      setItems([...packages]);
-    }
+    if (isOpen) setItems([...packages]);
   }, [isOpen, packages]);
 
-  // Handle drag end
-  const handleDragEnd = (result: DropResult) => {
-    if (!result.destination) return;
-
-    const newOrder = reorder(
-      items,
-      result.source.index,
-      result.destination.index
-    );
-
-    setItems(newOrder);
+  const moveItem = (index: number, delta: number) => {
+    const destination = Math.max(0, Math.min(items.length - 1, index + delta));
+    if (destination !== index) setItems((current) => reorder(current, index, destination));
   };
 
   const handleSaveOrder = async () => {
-    // Create updates array with new order_index values
-    const updates = items.map((pkg, index) => ({
-      id: pkg.id!,
-      order_index: index + 1,
-    }));
-
+    const updates = items.map((pkg, index) => ({ id: pkg.id!, order_index: index + 1 }));
     try {
       await reorderMutation.mutateAsync(updates);
-      console.log('✅ Package order updated successfully!');
+      toast.success('Package order updated');
       onClose();
-    } catch (error) {
-      console.error('❌ Failed to update order:', error);
-      alert('Failed to update order. Check console for details.');
+    } catch {
+      toast.error('Unable to save package order');
     }
   };
 
@@ -74,147 +56,71 @@ export function PackageReorderModal({ isOpen, onClose, packages }: PackageReorde
       isOpen={isOpen}
       onClose={handleClose}
       title="Reorder Packages"
-      description="Drag and drop packages to arrange their public website order"
+      description="Arrange packages in the order clients see them."
       size="lg"
       footer={
         <div className="admin-modal-actions">
-          <button
-            type="button"
-            className="workspace-button"
-            onClick={handleClose}
-            disabled={reorderMutation.isPending}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="workspace-button workspace-button-primary"
-            onClick={handleSaveOrder}
-            disabled={reorderMutation.isPending || items.length === 0}
-          >
-            {reorderMutation.isPending ? (
-              <>
-                <Loader2 size={16} className="animate-spin inline mr-1.5" />
-                Saving...
-              </>
-            ) : (
-              'Save Order'
-            )}
+          <button type="button" className="workspace-button" onClick={handleClose} disabled={reorderMutation.isPending}>Cancel</button>
+          <button type="button" className="workspace-button workspace-button-primary" onClick={handleSaveOrder} disabled={reorderMutation.isPending || items.length === 0}>
+            {reorderMutation.isPending ? <><Loader2 size={16} className="animate-spin inline mr-1.5" />Saving...</> : 'Save Order'}
           </button>
         </div>
       }
     >
       <div className="space-y-4">
-        {/* Instructions */}
-        <div className="p-4 rounded-xl border-2" style={{ 
-          background: 'rgba(0, 255, 65, 0.1)', 
-          borderColor: 'rgba(0, 255, 65, 0.3)' 
-        }}>
-          <p className="text-sm" style={{ color: 'var(--dream-text-secondary)' }}>
-            <strong style={{ color: 'var(--dream-neon-green)' }}>💡 Drag and drop</strong> to reorder packages. 
-            The order you set here will be reflected on your public website and booking pages.
-          </p>
-        </div>
-
-        {/* Saving Indicator */}
-        {reorderMutation.isPending && (
-          <p className="text-sm" style={{ color: 'var(--dream-gold)' }}>
-            Saving new order...
-          </p>
+        <p className="text-sm" style={{ color: 'var(--dream-text-secondary)' }}>
+          Drag with the handle, or focus it and use the arrow keys to move an offer.
+        </p>
+        {reorderMutation.isPending && <p className="text-sm" style={{ color: 'var(--dream-gold)' }}>Saving new order...</p>}
+        {items.length > 0 ? (
+          <Reorder.Group axis="y" values={items} onReorder={setItems} as="ul" className="space-y-3">
+            {items.map((pkg, index) => (
+              <PackageReorderItem key={pkg.id} pkg={pkg} index={index} total={items.length} onMove={(delta) => moveItem(index, delta)} />
+            ))}
+          </Reorder.Group>
+        ) : (
+          <div className="text-center py-8"><p style={{ color: 'var(--dream-text-secondary)' }}>No packages to reorder</p></div>
         )}
-
-        {/* Sortable List */}
-        <div>
-          {items.length > 0 ? (
-            <DragDropContext onDragEnd={handleDragEnd}>
-              <Droppable droppableId="packages">
-                {(provided) => (
-                  <ul
-                    {...provided.droppableProps}
-                    ref={provided.innerRef}
-                    className="space-y-3"
-                  >
-                    {items.map((pkg, index) => (
-                      <Draggable
-                        key={pkg.id}
-                        draggableId={pkg.id!}
-                        index={index}
-                      >
-                        {(provided, snapshot) => (
-                          <li
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                            ref={provided.innerRef}
-                            className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
-                              snapshot.isDragging
-                                ? 'bg-white/20 shadow-lg scale-105'
-                                : 'bg-white/5 hover:bg-white/10'
-                            }`}
-                            style={{
-                              borderColor: snapshot.isDragging 
-                                ? 'var(--dream-neon-green)' 
-                                : 'rgba(0, 255, 65, 0.2)',
-                              ...provided.draggableProps.style,
-                            }}
-                          >
-                            {/* Drag Handle */}
-                            <div className="flex-shrink-0 cursor-grab active:cursor-grabbing">
-                              <GripVertical size={24} style={{ color: 'var(--dream-neon-green)' }} />
-                            </div>
-
-                            {/* Package Image */}
-                            {pkg.image_url && (
-                              <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                                <img
-                                  src={pkg.image_url}
-                                  alt={pkg.name}
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                            )}
-
-                            {/* Package Info */}
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-semibold truncate" style={{ color: 'var(--dream-text-primary)' }}>
-                                {pkg.name}
-                              </h4>
-                              {pkg.price && (
-                                <div className="flex items-center gap-1 mt-1">
-                                  <IndianRupee size={14} style={{ color: 'var(--dream-gold)' }} />
-                                  <span className="text-sm" style={{ color: 'var(--dream-gold)' }}>
-                                    {pkg.price.toLocaleString('en-IN')}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Status Badge & Order Number */}
-                            <div className="flex items-center gap-3">
-                              {pkg.is_active ? (
-                                <span className="admin-badge admin-badge-neon text-xs">Active</span>
-                              ) : (
-                                <span className="admin-badge admin-badge-danger text-xs">Inactive</span>
-                              )}
-                              <span className="text-sm" style={{ color: 'var(--dream-text-muted)' }}>
-                                #{index + 1}
-                              </span>
-                            </div>
-                          </li>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
-                  </ul>
-                )}
-              </Droppable>
-            </DragDropContext>
-          ) : (
-            <div className="text-center py-8">
-              <p style={{ color: 'var(--dream-text-secondary)' }}>No packages to reorder</p>
-            </div>
-          )}
-        </div>
       </div>
     </Modal>
+  );
+}
+
+function PackageReorderItem({ pkg, index, total, onMove }: { pkg: Package; index: number; total: number; onMove(delta: number): void }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      as="li"
+      value={pkg}
+      dragListener={false}
+      dragControls={controls}
+      whileDrag={{ scale: 1.015, boxShadow: '0 14px 32px rgba(27, 34, 27, 0.16)' }}
+      transition={{ layout: SPRINGS.snappy }}
+      className="flex items-center gap-4 p-4 rounded-xl border-2 bg-white/5"
+      style={{ borderColor: 'rgba(83, 117, 23, 0.22)', touchAction: 'none' }}
+    >
+      <button
+        type="button"
+        className="flex-shrink-0 cursor-grab active:cursor-grabbing"
+        aria-label={`Reorder ${pkg.name}, position ${index + 1} of ${total}`}
+        onPointerDown={(event) => controls.start(event)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowUp') { event.preventDefault(); onMove(-1); }
+          if (event.key === 'ArrowDown') { event.preventDefault(); onMove(1); }
+        }}
+        style={{ color: 'var(--dream-neon-green)', background: 'transparent', border: 0 }}
+      >
+        <GripVertical size={24} />
+      </button>
+      {pkg.image_url && <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0"><img src={pkg.image_url} alt="" className="w-full h-full object-cover" /></div>}
+      <div className="flex-1 min-w-0">
+        <h4 className="font-semibold truncate" style={{ color: 'var(--dream-text-primary)' }}>{pkg.name}</h4>
+        {pkg.price && <div className="flex items-center gap-1 mt-1"><IndianRupee size={14} style={{ color: 'var(--dream-gold)' }} /><span className="text-sm" style={{ color: 'var(--dream-gold)' }}>{pkg.price.toLocaleString('en-IN')}</span></div>}
+      </div>
+      <div className="flex items-center gap-3">
+        {pkg.is_active ? <span className="admin-badge admin-badge-neon text-xs">Active</span> : <span className="admin-badge admin-badge-danger text-xs">Inactive</span>}
+        <span className="text-sm" style={{ color: 'var(--dream-text-muted)' }}>#{index + 1}</span>
+      </div>
+    </Reorder.Item>
   );
 }

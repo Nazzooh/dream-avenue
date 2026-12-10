@@ -1,19 +1,18 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowUpDown, Check, Edit3, Image as ImageIcon, IndianRupee, ListPlus, Loader2, PackageOpen, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowUpDown, Check, Edit3, IndianRupee, ListPlus, Loader2, PackageOpen, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAllPackages, useCreatePackage, useDeletePackage, useUpdatePackage } from '@/hooks/usePackages';
 import type { Package as PackageData } from '@/schemas/packages';
-import { AdminLoadingFallback } from '../LoadingFallback';
 import { Button } from './Button';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
 import { FormTextarea } from './FormTextarea';
 import { ImageUploadField } from './ImageUploadField';
 import { Modal } from './Modal';
-import { ConfirmationModal } from './ConfirmationModal';
 import { PackageReorderModal } from './PackageReorderModal';
 import { AdminActionButton } from './AdminActionButton';
 import { AdminSelect } from './AdminSelect';
+import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
 
 const priceFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
@@ -29,7 +28,6 @@ export default function PackagesModule() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isReorderOpen, setIsReorderOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<PackageData | null>(null);
-  const [packageToDelete, setPackageToDelete] = useState<PackageData | null>(null);
   const [imageUrl, setImageUrl] = useState('');
   const [features, setFeatures] = useState<string[]>([]);
   const [search, setSearch] = useState('');
@@ -38,6 +36,7 @@ export default function PackagesModule() {
   const createMutation = useCreatePackage();
   const updateMutation = useUpdatePackage();
   const deleteMutation = useDeletePackage();
+  const { schedule: scheduleDelete } = useDelayedUndoDelete();
 
   const visiblePackages = useMemo(() => packages.filter((pkg) => {
     const content = `${pkg.name} ${pkg.description || ''} ${(pkg.features || []).join(' ')}`.toLowerCase();
@@ -71,6 +70,7 @@ export default function PackagesModule() {
       features: features.map((feature) => feature.trim()).filter(Boolean),
       image_url: imageUrl || '',
       is_active: form.get('status') === 'Active',
+      is_featured: editingPackage?.is_featured ?? false,
     };
     try {
       if (editingPackage?.id) await updateMutation.mutateAsync({ id: editingPackage.id, data });
@@ -84,7 +84,7 @@ export default function PackagesModule() {
 
   const removePackage = (pkg: PackageData) => {
     if (!pkg.id) return;
-    setPackageToDelete(pkg);
+    scheduleDelete(`package:${pkg.id}`, pkg.name, () => deleteMutation.mutateAsync(pkg.id!));
   };
 
   const toggleVisibility = async (pkg: PackageData) => {
@@ -251,26 +251,6 @@ export default function PackagesModule() {
         </form>
       </Modal>
 
-      {packageToDelete && (
-        <ConfirmationModal
-          title="Delete Package?"
-          message={`Are you sure you want to permanently delete "${packageToDelete.name}"? This action cannot be undone.`}
-          confirmText={deleteMutation.isPending ? 'Deleting...' : 'Delete permanently'}
-          cancelText="Cancel"
-          isDangerous
-          onConfirm={async () => {
-            if (!packageToDelete.id) return;
-            try {
-              await deleteMutation.mutateAsync(packageToDelete.id);
-              toast.success('Package deleted');
-              setPackageToDelete(null);
-            } catch {
-              toast.error('Unable to delete this package');
-            }
-          }}
-          onCancel={() => setPackageToDelete(null)}
-        />
-      )}
     </section>
   );
 }

@@ -5,17 +5,16 @@ import {
   Plus, Search, Sparkles, Trash2, Trees, Sunset, Utensils, Car, Music, Wind,
 } from 'lucide-react';
 import { useCreateFacility, useDeleteFacility, useFacilities, useUpdateFacility } from '@/hooks/useFacilities';
-import type { Facility } from '@/api/facilities';
-import { AdminLoadingFallback } from '../LoadingFallback';
+import type { Facility } from '@/schemas/facilities';
 import { Button } from './Button';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
 import { FormTextarea } from './FormTextarea';
 import { ImageUploadField } from './ImageUploadField';
 import { Modal } from './Modal';
-import { ConfirmationModal } from './ConfirmationModal';
 import { AdminActionButton } from './AdminActionButton';
 import { AdminSelect } from './AdminSelect';
+import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
 
 const iconOptions = [
   { value: 'sparkles', label: 'Sparkles', Icon: Sparkles },
@@ -33,7 +32,6 @@ const getIcon = (icon: string | null | undefined) => iconOptions.find((option) =
 export default function FacilitiesModule() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingFacility, setEditingFacility] = useState<Facility | null>(null);
-  const [facilityToDelete, setFacilityToDelete] = useState<Facility | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
@@ -42,6 +40,7 @@ export default function FacilitiesModule() {
   const createMutation = useCreateFacility();
   const updateMutation = useUpdateFacility();
   const deleteMutation = useDeleteFacility();
+  const { schedule: scheduleDelete } = useDelayedUndoDelete();
 
   const visibleFacilities = useMemo(() => facilities.filter((facility) => {
     const matchingSearch = `${facility.title} ${facility.category || ''} ${facility.subtitles || ''} ${facility.description || ''}`.toLowerCase().includes(search.trim().toLowerCase());
@@ -75,7 +74,8 @@ export default function FacilitiesModule() {
       is_active: form.get('status') === 'Active',
     };
     try {
-      if (editingFacility) await updateMutation.mutateAsync({ id: editingFacility.id, data });
+      if (editingFacility?.id) await updateMutation.mutateAsync({ id: editingFacility.id, data });
+      else if (editingFacility) throw new Error('Facility is missing its record ID');
       else await createMutation.mutateAsync(data);
       toast.success(editingFacility ? 'Facility updated' : 'Facility added');
       closeEditor();
@@ -85,6 +85,7 @@ export default function FacilitiesModule() {
   };
 
   const toggleVisibility = async (facility: Facility) => {
+    if (!facility.id) return;
     try {
       await updateMutation.mutateAsync({ id: facility.id, data: { is_active: !facility.is_active } });
       toast.success(facility.is_active ? 'Facility hidden from the website' : 'Facility is now visible');
@@ -94,7 +95,9 @@ export default function FacilitiesModule() {
   };
 
   const removeFacility = (facility: Facility) => {
-    setFacilityToDelete(facility);
+    const facilityId = facility.id;
+    if (!facilityId) return;
+    scheduleDelete(`facility:${facilityId}`, facility.title, () => deleteMutation.mutateAsync(facilityId));
   };
 
   const activeCount = facilities.filter((facility) => facility.is_active).length;
@@ -253,25 +256,6 @@ export default function FacilitiesModule() {
         </form>
       </Modal>
 
-      {facilityToDelete && (
-        <ConfirmationModal
-          title="Delete Facility?"
-          message={`Are you sure you want to permanently delete "${facilityToDelete.title}"? This action cannot be undone.`}
-          confirmText={deleteMutation.isPending ? 'Deleting...' : 'Delete permanently'}
-          cancelText="Cancel"
-          isDangerous
-          onConfirm={async () => {
-            try {
-              await deleteMutation.mutateAsync(facilityToDelete.id);
-              toast.success('Facility deleted');
-              setFacilityToDelete(null);
-            } catch {
-              toast.error('Unable to delete this facility');
-            }
-          }}
-          onCancel={() => setFacilityToDelete(null)}
-        />
-      )}
     </section>
   );
 }

@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Menu, X, Calendar, Phone, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { MagneticWrapper } from '@/components/motion/PointerEffects';
 import logoImage from '../assets/b9e63ce206aa68d0d57227942230badde2fa6a6b.png';
 import { usePublicPreferences } from '@/context/PublicPreferences';
 
@@ -150,7 +151,9 @@ export function Navbar() {
               </a>
 
               {/* Desktop CTA Button */}
-              <button
+              <MagneticWrapper maxOffset={4}>
+              <motion.button
+                type="button"
                 onClick={() => navigate('/booking')}
                 className="btn-editorial-primary"
                 style={{
@@ -176,16 +179,19 @@ export function Navbar() {
                   e.currentTarget.style.background = 'var(--hall-olive)';
                   e.currentTarget.style.transform = 'translateY(0)';
                 }}
+                whileTap={{ scale: 0.97 }}
               >
                 <Calendar size={16} />
                 <span>Reserve Hall</span>
-              </button>
+              </motion.button>
+              </MagneticWrapper>
 
               {/* Mobile Menu Toggle */}
-              <button
+              <motion.button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="navbar-mobile-toggle"
                 aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+                whileTap={{ scale: 0.92 }}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -194,8 +200,19 @@ export function Navbar() {
                   display: 'none',
                 }}
               >
-                {isMobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
-              </button>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isMobileMenuOpen ? 'close' : 'menu'}
+                    initial={{ opacity: 0, rotate: -35, scale: 0.72 }}
+                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                    exit={{ opacity: 0, rotate: 35, scale: 0.72 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                    style={{ display: 'inline-flex' }}
+                  >
+                    {isMobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
+                  </motion.span>
+                </AnimatePresence>
+              </motion.button>
             </div>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import { Users } from 'lucide-react';
 import { getOptimizedSupabaseUrl } from '@/utils/imageUtils';
 import { getFacilityIcon } from './facilitiesData';
+import { motion } from 'motion/react';
+import { SpotlightSurface } from '@/components/motion/PointerEffects';
 
 interface FacilityCardProps {
   space: {
@@ -27,8 +29,10 @@ export function FacilityCard({ space }: FacilityCardProps) {
     : [];
 
   return (
-    <div
+    <SpotlightSurface>
+    <motion.div
       className="mobile-rail-card"
+      whileTap={{ scale: 0.995 }}
       style={{
         background: '#FFFFFF',
         borderRadius: '20px',
@@ -200,6 +204,7 @@ export function FacilityCard({ space }: FacilityCardProps) {
           {space.description}
         </p>
       </div>
-    </div>
+    </motion.div>
+    </SpotlightSurface>
   );
 }

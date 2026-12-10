@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { motion } from 'motion/react';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 import { useCalendarMonth } from '@/hooks/useCalendar';
 import type { CalendarDaySlots } from '@/api/calendar';
@@ -17,6 +17,7 @@ export function PublicBookingCalendar({
   minDate = new Date(),
 }: PublicBookingCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [monthDirection, setMonthDirection] = useState<1 | -1>(1);
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
@@ -34,10 +35,12 @@ export function PublicBookingCalendar({
   const { data: calendarData = {}, isLoading, error } = useCalendarMonth(year, month + 1);
 
   const previousMonth = () => {
+    setMonthDirection(-1);
     setCurrentMonth(new Date(year, month - 1, 1));
   };
 
   const nextMonth = () => {
+    setMonthDirection(1);
     setCurrentMonth(new Date(year, month + 1, 1));
   };
 
@@ -72,9 +75,9 @@ export function PublicBookingCalendar({
 
   const isDateDisabled = (day: number, status: string) => {
     const date = new Date(year, month, day);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return date < today || status === 'full' || status === 'past';
+    const earliestDate = new Date(minDate);
+    earliestDate.setHours(0, 0, 0, 0);
+    return date < earliestDate || status === 'full' || status === 'past';
   };
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -226,7 +229,19 @@ export function PublicBookingCalendar({
       </div>
 
       {/* Calendar grid */}
-      <div
+      <AnimatePresence mode="wait" initial={false} custom={monthDirection}>
+      <motion.div
+        key={`${year}-${month}`}
+        custom={monthDirection}
+        variants={{
+          enter: (direction: 1 | -1) => ({ opacity: 0, x: direction * 14 }),
+          center: { opacity: 1, x: 0 },
+          exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -14 }),
+        }}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={{ type: 'spring', stiffness: 300, damping: 34 }}
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(7, 1fr)',
@@ -305,7 +320,8 @@ export function PublicBookingCalendar({
             </motion.button>
           );
         })}
-      </div>
+      </motion.div>
+      </AnimatePresence>
 
       {/* Legend */}
       <div

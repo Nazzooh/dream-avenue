@@ -1,17 +1,53 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const packageVersion = (JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')) as { version: string }).version;
+const gitValue = (args: string[], fallback: string) => {
+  try {
+    return execFileSync('git', args, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || fallback;
+  } catch {
+    return fallback;
+  }
+};
+const buildCommit = (process.env.COMMIT_REF || process.env.GITHUB_SHA || process.env.VITE_COMMIT_SHA || gitValue(['rev-parse', '--short=7', 'HEAD'], 'local')).slice(0, 7);
+const buildCommitDate = process.env.LAST_RELEASE_DATE || process.env.COMMIT_DATE || gitValue(['show', '-s', '--format=%cI', 'HEAD'], 'unknown');
+const buildBranch = process.env.BRANCH || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || process.env.VERCEL_GIT_COMMIT_REF || gitValue(['branch', '--show-current'], 'detached');
+const buildEnvironment = process.env.CONTEXT || process.env.VERCEL_ENV || (process.env.GITHUB_ACTIONS === 'true' ? 'github-actions' : process.env.CI === 'true' ? 'ci' : 'local');
+const buildTimestamp = new Date().toISOString();
+
 export default defineConfig({
+  define: {
+    __BUILD_VERSION__: JSON.stringify(packageVersion),
+    __BUILD_COMMIT__: JSON.stringify(buildCommit),
+    __BUILD_COMMIT_DATE__: JSON.stringify(buildCommitDate),
+    __BUILD_BRANCH__: JSON.stringify(buildBranch),
+    __BUILD_ENVIRONMENT__: JSON.stringify(buildEnvironment),
+    __BUILD_TIMESTAMP__: JSON.stringify(buildTimestamp),
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer',
       devOptions: {
         enabled: false,
       },
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png', 'og-image.jpg'],
+      workbox: {
+        globIgnores: ['admin-*.html'],
+        navigateFallbackDenylist: [
+          /^\/robots\.txt$/,
+          /^\/sitemap\.xml$/,
+          /^\/llms\.txt$/,
+          /^\/admin(?:\/|$)/,
+          /^\/admin-(?:developer-test|manual)\.html$/,
+          /\.(?:xml|txt)$/,
+        ],
+      },
       manifest: {
         name: 'Dream Avenue Event Hall',
         short_name: 'Dream Avenue',

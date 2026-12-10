@@ -1,5 +1,6 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Heart } from 'lucide-react';
+import { RollingNumber } from './motion/RollingNumber';
 
 interface SatisfactionRateCardProps {
   value: number; // 0-100
@@ -7,6 +8,7 @@ interface SatisfactionRateCardProps {
 }
 
 export function SatisfactionRateCard({ value, delay = 0 }: SatisfactionRateCardProps) {
+  const reducedMotion = useReducedMotion();
   // Progress ring calculations
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
@@ -103,7 +105,7 @@ export function SatisfactionRateCard({ value, delay = 0 }: SatisfactionRateCardP
               initial={{ strokeDashoffset: circumference }}
               whileInView={{ strokeDashoffset }}
               viewport={{ once: true }}
-              transition={{ duration: 1.2, ease: 'easeOut', delay: delay + 0.3 }}
+              transition={{ duration: reducedMotion ? 0 : 1.2, ease: 'easeOut', delay: reducedMotion ? 0 : delay + 0.3 }}
             />
             <defs>
               <linearGradient id="satisfactionEditorialGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -126,7 +128,7 @@ export function SatisfactionRateCard({ value, delay = 0 }: SatisfactionRateCardP
               color: '#1B221B',
             }}
           >
-            {value}%
+            <RollingNumber value={value} format={(number) => Math.round(number).toString()} />%
           </div>
         </motion.div>
 

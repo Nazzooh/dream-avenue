@@ -1,17 +1,20 @@
 import { motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 
 interface SkeletonProps {
   width?: string;
   height?: string;
   borderRadius?: string;
   className?: string;
+  style?: CSSProperties;
 }
 
 export function Skeleton({ 
   width = '100%', 
   height = '20px', 
   borderRadius = 'var(--radius-md)',
-  className = '' 
+  className = '',
+  style,
 }: SkeletonProps) {
   return (
     <motion.div
@@ -24,6 +27,7 @@ export function Skeleton({
         backgroundSize: '200% 100%',
         position: 'relative',
         overflow: 'hidden',
+        ...style,
       }}
       animate={{
         backgroundPosition: ['0% 0%', '100% 0%'],
@@ -39,13 +43,13 @@ export function Skeleton({
         style={{
           position: 'absolute',
           top: 0,
-          left: '-100%',
+          left: 0,
           width: '100%',
           height: '100%',
           background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent)',
         }}
         animate={{
-          left: ['100%', '100%'],
+          x: ['-100%', '100%'],
         }}
         transition={{
           duration: 1.5,

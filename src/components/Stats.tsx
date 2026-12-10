@@ -1,59 +1,28 @@
-import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Calendar, Users, Award, Star } from 'lucide-react';
+import { Calendar, Users, Award } from 'lucide-react';
 import { useLatestAnalytics } from '@/hooks/useAnalyticsAppendOnly';
 import { SatisfactionRateCard } from './SatisfactionRateCard';
 import { usePublicPreferences } from '@/context/PublicPreferences';
+import { RollingNumber } from './motion/RollingNumber';
 
 export function Stats() {
   const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
   const revealCards = motionEnabled && desktopMotionAllowed;
-  const { data: latestAnalytics, isLoading } = useLatestAnalytics();
-
-  // Animated counter states
-  const [eventsCount, setEventsCount] = useState(0);
-  const [guestsCount, setGuestsCount] = useState(0);
-  const [satisfactionCount, setSatisfactionCount] = useState(0);
-
-  useEffect(() => {
-    if (latestAnalytics) {
-      animateCounter(latestAnalytics.events_hosted || 250, setEventsCount, 1500);
-      animateCounter(latestAnalytics.guests_served || 15000, setGuestsCount, 1800);
-      animateCounter(latestAnalytics.client_satisfaction || 98, setSatisfactionCount, 1500);
-    } else {
-      // Fallback defaults
-      animateCounter(250, setEventsCount, 1500);
-      animateCounter(15000, setGuestsCount, 1800);
-      animateCounter(98, setSatisfactionCount, 1500);
-    }
-  }, [latestAnalytics]);
-
-  const animateCounter = (target: number, setter: (val: number) => void, duration: number) => {
-    const steps = 40;
-    const increment = target / steps;
-    
-    let currentStep = 0;
-    const interval = setInterval(() => {
-      currentStep++;
-      setter(Math.min(Math.floor(increment * currentStep), target));
-      
-      if (currentStep >= steps) {
-        clearInterval(interval);
-      }
-    }, duration / steps);
-  };
+  const { data: latestAnalytics } = useLatestAnalytics();
 
   const metrics = [
     {
       icon: Calendar,
-      value: `${eventsCount}+`,
+      value: latestAnalytics?.events_hosted || 250,
+      suffix: '+',
       label: 'Celebrations Hosted',
       subtext: 'Weddings, receptions & galas',
       color: '#537517',
     },
     {
       icon: Users,
-      value: `${guestsCount.toLocaleString()}+`,
+      value: latestAnalytics?.guests_served || 15000,
+      suffix: '+',
       label: 'Guests Welcomed',
       subtext: 'Across all private events',
       color: '#B88B52',
@@ -61,6 +30,7 @@ export function Stats() {
     {
       icon: Award,
       value: '800 – 1,000+',
+      suffix: '',
       label: 'Avenue Capacity',
       subtext: 'Main hall 150+ seated',
       color: '#537517',
@@ -159,7 +129,9 @@ export function Stats() {
                   marginBottom: '8px',
                 }}
               >
-                {item.value}
+                {typeof item.value === 'number'
+                  ? <><RollingNumber value={item.value} />{item.suffix}</>
+                  : item.value}
               </div>
               <div style={{ fontWeight: 600, fontSize: '1.0625rem', color: '#1B221B', marginBottom: '4px' }}>
                 {item.label}
@@ -171,7 +143,7 @@ export function Stats() {
           ))}
 
           {/* Satisfaction card */}
-          <div className="mobile-rail-card"><SatisfactionRateCard value={satisfactionCount} delay={0.3} /></div>
+          <div className="mobile-rail-card"><SatisfactionRateCard value={latestAnalytics?.client_satisfaction || 98} delay={0.3} /></div>
         </div>
       </div>
     </section>
