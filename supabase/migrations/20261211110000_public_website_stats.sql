@@ -1,4 +1,5 @@
 -- Editable public website statistics. Each save inserts a complete immutable snapshot.
+begin;
 
 alter table public.analytics_summary
   add column if not exists events_hosted_label text not null default 'Celebrations Hosted',
@@ -71,7 +72,7 @@ grant insert on table public.analytics_summary to authenticated;
 
 drop policy if exists "Public can read website statistics" on public.analytics_summary;
 create policy "Public can read website statistics"
-  on public.analytics_summary for select to anon
+  on public.analytics_summary for select to anon, authenticated
   using (true);
 
 drop policy if exists "Workspace staff can read website statistics history" on public.analytics_summary;
@@ -122,3 +123,5 @@ create trigger public_stats_publish_audit
 -- RPC execution from browser roles.
 revoke all on function public.capture_public_stats_publish() from public, anon, authenticated;
 grant execute on function public.has_admin_permission(uuid, text) to authenticated;
+
+commit;
