@@ -1,44 +1,50 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Cookie } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 
 const CONSENT_KEY = 'dream-avenue-cookie-consent';
 const GA_ID = 'G-HTHJL3BEBY';
 
+const loadGoogleAnalytics = () => {
+    if (document.getElementById('dream-avenue-google-analytics')) return;
+
+    const script = document.createElement('script');
+    script.id = 'dream-avenue-google-analytics';
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+    document.head.appendChild(script);
+
+    script.onload = () => {
+        (window as any).dataLayer = (window as any).dataLayer || [];
+        function gtag(...args: any[]) {
+            (window as any).dataLayer.push(args);
+        }
+        gtag('js', new Date());
+        gtag('config', GA_ID);
+        (window as any).gtag = gtag;
+    };
+};
+
 export function CookieConsent() {
     const [showBanner, setShowBanner] = useState(false);
+    const { pathname } = useLocation();
+    const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
 
     useEffect(() => {
-        // Check if user has already made a choice
-        const consent = localStorage.getItem(CONSENT_KEY);
+        if (isAdminRoute) {
+            setShowBanner(false);
+            return;
+        }
 
+        const consent = localStorage.getItem(CONSENT_KEY);
         if (!consent) {
-            // Show banner after a short delay
-            setTimeout(() => setShowBanner(true), 1000);
+            const timeoutId = window.setTimeout(() => setShowBanner(true), 1000);
+            return () => window.clearTimeout(timeoutId);
         } else if (consent === 'accepted') {
-            // User previously accepted, load analytics
             loadGoogleAnalytics();
         }
-    }, []);
-
-    const loadGoogleAnalytics = () => {
-        // Load gtag.js script
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-        document.head.appendChild(script);
-
-        // Initialize gtag
-        script.onload = () => {
-            (window as any).dataLayer = (window as any).dataLayer || [];
-            function gtag(...args: any[]) {
-                (window as any).dataLayer.push(args);
-            }
-            gtag('js', new Date());
-            gtag('config', GA_ID);
-            (window as any).gtag = gtag;
-        };
-    };
+    }, [isAdminRoute, pathname]);
 
     const handleAccept = () => {
         localStorage.setItem(CONSENT_KEY, 'accepted');
@@ -56,6 +62,8 @@ export function CookieConsent() {
         loadGoogleAnalytics();
         setShowBanner(false);
     };
+
+    if (isAdminRoute) return null;
 
     return (
         <AnimatePresence>

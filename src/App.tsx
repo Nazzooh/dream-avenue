@@ -112,10 +112,10 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
+          <CookieConsent />
           </Router>
 
           <Toaster position="top-right" richColors />
-          <CookieConsent />
           {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
         </QueryClientProvider>
       </HelmetProvider>
