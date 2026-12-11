@@ -1,6 +1,7 @@
 // /src/api/bookings.ts
 import { supabase } from "@/utils/supabase/client";
 import { log } from "../lib/logger";
+import { createBooking as submitPublicBooking, BookingPayload } from "./createBooking";
 
 type PublicBookingPayload = {
   full_name: string;
@@ -10,10 +11,12 @@ type PublicBookingPayload = {
   end_time: string | null;
   guest_count?: number;
   package_id?: string;
-  status?: string; // 'pending' by default
   additional_notes?: string | null;
   special_requests?: string | null;
   email?: string | null;
+  terms_accepted: boolean;
+  terms_version?: string;
+  request_token?: string;
 };
 
 function normalizePublicPayload(payload: any): PublicBookingPayload {
@@ -24,12 +27,14 @@ function normalizePublicPayload(payload: any): PublicBookingPayload {
     booking_date: payload.booking_date,
     start_time: payload.start_time ?? null,
     end_time: payload.end_time ?? null,
-    guest_count: payload.guest_count ?? 0,
+    guest_count: payload.guest_count,
     package_id: payload.package_id ?? null,
-    status: payload.status ?? "pending",
     additional_notes: payload.additional_notes ?? null,
     special_requests: payload.special_requests ?? null,
     email: payload.email ?? null,
+    terms_accepted: payload.terms_accepted,
+    terms_version: payload.terms_version,
+    request_token: payload.request_token,
   };
 
   // If the UI exposes "slot" selection (morning/evening), the UI MUST convert it to start_time/end_time
@@ -54,7 +59,7 @@ function normalizePublicPayload(payload: any): PublicBookingPayload {
         break;
       case "short_duration":
         out.start_time = payload.start_time ?? "10:00";
-        out.end_time = payload.end_time ?? "18:00";
+        out.end_time = payload.end_time ?? "15:00";
         break;
       default:
         out.start_time = null;
@@ -67,26 +72,7 @@ function normalizePublicPayload(payload: any): PublicBookingPayload {
 
 export async function createBooking(rawPayload: any) {
   const payload = normalizePublicPayload(rawPayload);
-  log.info("createBooking final payload", payload);
-
-  const { data, error } = await supabase.rpc('submit_booking_request', {
-    p_full_name: payload.full_name,
-    p_mobile: payload.mobile,
-    p_booking_date: payload.booking_date,
-    p_start_time: payload.start_time,
-    p_end_time: payload.end_time,
-    p_guest_count: payload.guest_count ?? 0,
-    p_package_id: payload.package_id ?? null,
-    p_special_requests: payload.special_requests ?? null,
-    p_email: payload.email ?? null,
-    p_additional_notes: payload.additional_notes ?? null,
-  });
-
-  if (error) {
-    log.error("createBooking failed", error);
-    throw error;
-  }
-  return { id: data };
+  return submitPublicBooking(payload as BookingPayload);
 }
 
 /**
@@ -104,41 +90,31 @@ export async function createPublicBooking(payload: {
   special_requests?: string | null;
   additional_notes?: string | null;
   email?: string | null;
+  terms_accepted: boolean;
+  terms_version?: string;
+  request_token?: string;
 }) {
   // ensure required times are scalar strings
   if (!payload.start_time || !payload.end_time) {
     throw new Error('start_time and end_time are required for public booking');
   }
 
-  const row = {
+  const row: BookingPayload = {
     full_name: payload.full_name,
     mobile: payload.mobile,
     booking_date: payload.booking_date,
     start_time: payload.start_time,
     end_time: payload.end_time,
-    guest_count: payload.guest_count ?? 0,
+    guest_count: payload.guest_count,
     package_id: payload.package_id ?? null,
     special_requests: payload.special_requests ?? null,
     additional_notes: payload.additional_notes ?? null,
     email: payload.email ?? null,
-    status: 'pending',
+    terms_accepted: payload.terms_accepted,
+    terms_version: payload.terms_version,
+    request_token: payload.request_token,
   };
-
-  console.log('FINAL PUBLIC BOOKING PAYLOAD', row);
-  const { data, error } = await supabase.rpc('submit_booking_request', {
-    p_full_name: row.full_name,
-    p_mobile: row.mobile,
-    p_booking_date: row.booking_date,
-    p_start_time: row.start_time,
-    p_end_time: row.end_time,
-    p_guest_count: row.guest_count,
-    p_package_id: row.package_id,
-    p_special_requests: row.special_requests,
-    p_email: row.email,
-    p_additional_notes: row.additional_notes,
-  });
-  if (error) throw error;
-  return { id: data };
+  return submitPublicBooking(row);
 }
 
 // GET all bookings with filters
@@ -193,20 +169,8 @@ export async function getBooking(id: string) {
 
 // UPDATE booking
 export async function updateBooking(id: string, payload: any) {
-  log.info("updateBooking", { id, payload });
-  
-  const { data, error } = await supabase
-    .from("bookings")
-    .update(payload)
-    .eq("id", id)
-    .select()
-    .single();
-  
-  if (error) {
-    log.error("updateBooking failed", error);
-    throw error;
-  }
-  return data;
+  log.warn("Direct booking updates are disabled; use the audited booking workflow", { id });
+  throw new Error("Direct booking updates are disabled. Use the booking workflow actions.");
 }
 
 // CHECK availability
@@ -261,17 +225,7 @@ export async function adminUpdateBookingDetails({
   specialRequests: string | null;
   adminId: string;
 }): Promise<any> {
-  console.log("[API] Calling admin_update_booking_details RPC", {
-    bookingId,
-    eventType,
-    packageId,
-    timeSlot,
-    startTime,
-    endTime,
-    adminPriceAdjustment,
-    specialRequests,
-    adminId,
-  });
+  console.log("[API] Calling admin_update_booking_details RPC", { bookingId });
 
   const { data, error } = await supabase.rpc("admin_update_booking_details", {
     p_booking_id: bookingId,
@@ -295,20 +249,16 @@ export async function adminUpdateBookingDetails({
 
 // ✅ SECTION 3 — Confirm booking RPC
 export async function confirmBooking(bookingId, adminId) {
-  console.log("[API] Calling admin_confirm_booking RPC", {
-    bookingId,
-    adminId,
-  });
-
-  const { data, error } = await supabase.rpc("admin_confirm_booking", {
+  void adminId;
+  const { data, error } = await supabase.rpc("admin_transition_booking", {
     p_booking_id: bookingId,
-    p_admin_id: adminId,
+    p_to_status: 'confirmed',
+    p_note: null,
+    p_appointment_at: null,
+    p_contact_outcome: null,
   });
 
-  if (error) {
-    console.error("[API] admin_confirm_booking RPC ERROR:", error);
-    throw error;
-  }
+  if (error) throw error;
 
   return data;
 }

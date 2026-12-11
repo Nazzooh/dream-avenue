@@ -5,6 +5,7 @@ import { CalendarView } from './CalendarView';
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
 import { createBooking } from '@/api/createBooking';
+import { useBookingTermsVersion } from '@/hooks/useBookingTermsVersion';
 
 interface FullDayBookingFormProps {
   onSuccess?: () => void;
@@ -13,6 +14,8 @@ interface FullDayBookingFormProps {
 export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const { version: termsVersion, loading: termsVersionLoading } = useBookingTermsVersion();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -33,6 +36,10 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (termsVersionLoading || !termsVersion) {
+      toast.error('Current venue terms could not be verified. Please refresh and try again.');
+      return;
+    }
 
     // Validation
     const errors: string[] = [];
@@ -49,8 +56,12 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
     if (!formData.phone || formData.phone.trim().length < 10) {
       errors.push('Valid phone number is required (minimum 10 digits)');
     }
-    if (!formData.guestCount || parseInt(formData.guestCount) < 1) {
-      errors.push('Guest count is required (minimum 1 guest)');
+    const guestCount = Number(formData.guestCount);
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 1500) {
+      errors.push('Guest count must be a whole number from 1 to 1,500');
+    }
+    if (!termsAccepted) {
+      errors.push('Please accept the venue policies and terms');
     }
 
     if (errors.length > 0) {
@@ -71,12 +82,14 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
         booking_date: selectedDate,
         start_time: '10:00', // Full day: 10:00 AM
         end_time: '18:00',   // Full day: 6:00 PM
-        guest_count: parseInt(formData.guestCount),
+        guest_count: guestCount,
         package_id: formData.packageId || null,
         special_requests: formData.specialNotes || null,
         email: formData.email || null,
         additional_notes: null,
         user_id: null,
+        terms_accepted: termsAccepted,
+        terms_version: termsVersion,
       });
 
       toast.success('Booking created successfully');
@@ -91,6 +104,7 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
         specialNotes: '',
       });
       setSelectedDate('');
+      setTermsAccepted(false);
 
       onSuccess?.();
     } catch (error: any) {
@@ -206,6 +220,7 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleInputChange}
+                  maxLength={100}
                   placeholder="Enter your full name"
                   required
                   style={inputStyle}
@@ -223,6 +238,7 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
+                  maxLength={254}
                   placeholder="your.email@example.com"
                   required
                   style={inputStyle}
@@ -240,6 +256,8 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
                   name="phone"
                   value={formData.phone}
                   onChange={handleInputChange}
+                  inputMode="numeric"
+                  maxLength={16}
                   placeholder="+91 XXXXX XXXXX"
                   required
                   style={inputStyle}
@@ -256,9 +274,11 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
                   type="number"
                   name="guestCount"
                   value={formData.guestCount}
+                  min="1"
+                  max="1500"
+                  step="1"
                   onChange={handleInputChange}
                   placeholder="Enter number of guests"
-                  min="1"
                   required
                   style={inputStyle}
                 />
@@ -297,9 +317,15 @@ export function FullDayBookingForm({ onSuccess }: FullDayBookingFormProps) {
                   onChange={handleInputChange}
                   placeholder="Any special requests or requirements..."
                   rows={4}
+                  maxLength={1000}
                   style={{ ...inputStyle, resize: 'vertical' }}
                 />
               </div>
+
+              <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required />
+                <span>I agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Dream Avenue venue policies and terms</a>.</span>
+              </label>
 
               {/* Submit Button */}
               <motion.button

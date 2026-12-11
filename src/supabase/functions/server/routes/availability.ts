@@ -4,6 +4,16 @@ import { createSupabaseClient } from "../lib/supabase.ts";
 import { successResponse, errorResponse } from "../lib/response.ts";
 
 const availability = new Hono();
+const publicWindows = [[600, 840], [840, 1080], [1080, 1320], [600, 1080], [600, 900]] as const;
+
+const timeToMinutes = (value: string | null | undefined) => {
+  if (!value) return null;
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3] || 0) / 60 : null;
+};
+
+const intervalsOverlap = (start: number, end: number, otherStart: number, otherEnd: number) =>
+  start < otherEnd && otherStart < end;
 
 // GET availability calendar
 // Returns availability status for dates based on bookings
@@ -16,7 +26,9 @@ availability.get("/", async (c) => {
     // Build query for bookings
     let query = supabase
       .from("bookings")
-      .select("booking_date, start_time, end_time, guest_count, status");
+      .select("booking_date, start_time, end_time, guest_count, status")
+      .not("status", "in", '("cancelled","declined")')
+      .or("is_active.is.null,is_active.eq.true");
 
     // Filter by date range if provided
     if (startDate) {
@@ -25,9 +37,6 @@ availability.get("/", async (c) => {
     if (endDate) {
       query = query.lte("booking_date", endDate);
     }
-
-    // Only consider confirmed or pending bookings
-    query = query.in("status", ["confirmed", "pending"]);
 
     const { data: bookings, error } = await query;
 
@@ -61,13 +70,16 @@ availability.get("/", async (c) => {
         });
       }
 
-      // Update status based on booking count
-      // Assuming venue can handle 2 simultaneous events with different time slots
-      if (availabilityMap[date].bookings >= 2) {
-        availabilityMap[date].status = "full";
-      } else if (availabilityMap[date].bookings >= 1) {
-        availabilityMap[date].status = "partial";
-      }
+      availabilityMap[date].status = "partial";
+    });
+
+    Object.values(availabilityMap).forEach((entry: any) => {
+      const occupied = (start: number, end: number) => entry.timeSlots.some((slot: any) => {
+        const slotStart = timeToMinutes(slot.start);
+        const slotEnd = timeToMinutes(slot.end);
+        return slotStart !== null && slotEnd !== null && intervalsOverlap(start, end, slotStart, slotEnd);
+      });
+      entry.status = publicWindows.some(([start, end]) => !occupied(start, end)) ? "partial" : "full";
     });
 
     return successResponse(c, availabilityMap);
@@ -92,33 +104,29 @@ availability.get("/check", async (c) => {
     
     let query = supabase
       .from("bookings")
-      .select("*")
+      .select("booking_date, start_time, end_time, status")
       .eq("booking_date", date)
-      .in("status", ["confirmed", "pending"]);
+      .not("status", "in", '("cancelled","declined")')
+      .or("is_active.is.null,is_active.eq.true");
 
     const { data: bookings, error } = await query;
 
     if (error) throw error;
 
-    // Check for conflicts if time is specified
-    let hasConflict = false;
-    if (startTime && endTime && bookings && bookings.length > 0) {
-      hasConflict = bookings.some((booking) => {
-        if (!booking.start_time || !booking.end_time) return false;
-        
-        // Check if time slots overlap
-        const bookingStart = booking.start_time;
-        const bookingEnd = booking.end_time;
-        
-        return (
-          (startTime >= bookingStart && startTime < bookingEnd) ||
-          (endTime > bookingStart && endTime <= bookingEnd) ||
-          (startTime <= bookingStart && endTime >= bookingEnd)
-        );
-      });
+    const requestedStart = timeToMinutes(startTime);
+    const requestedEnd = timeToMinutes(endTime);
+    if ((startTime || endTime) && (requestedStart === null || requestedEnd === null || requestedStart >= requestedEnd)) {
+      return errorResponse(c, "Choose a valid start and end time", 400);
     }
-
-    const available = bookings.length === 0 || (!hasConflict && bookings.length < 2);
+    const occupied = (start: number, end: number) => (bookings || []).some((booking) => {
+      const bookingStart = timeToMinutes(booking.start_time);
+      const bookingEnd = timeToMinutes(booking.end_time);
+      return bookingStart !== null && bookingEnd !== null && intervalsOverlap(start, end, bookingStart, bookingEnd);
+    });
+    const hasConflict = requestedStart !== null && requestedEnd !== null && occupied(requestedStart, requestedEnd);
+    const available = requestedStart !== null && requestedEnd !== null
+      ? !hasConflict
+      : publicWindows.some(([start, end]) => !occupied(start, end));
 
     return successResponse(c, {
       date,
@@ -150,10 +158,11 @@ availability.get("/month/:year/:month", async (c) => {
     const supabase = createSupabaseClient();
     const { data: bookings, error } = await supabase
       .from("bookings")
-      .select("booking_date, guest_count, status")
+      .select("booking_date, guest_count, start_time, end_time, status")
       .gte("booking_date", startDate)
       .lte("booking_date", endDate)
-      .in("status", ["confirmed", "pending"]);
+      .not("status", "in", '("cancelled","declined")')
+      .or("is_active.is.null,is_active.eq.true");
 
     if (error) throw error;
 
@@ -175,11 +184,18 @@ availability.get("/month/:year/:month", async (c) => {
       summary[date].bookings += 1;
       summary[date].guests += booking.guest_count || 0;
 
-      if (summary[date].bookings >= 2) {
-        summary[date].status = "full";
-      } else if (summary[date].bookings >= 1) {
-        summary[date].status = "partial";
-      }
+      summary[date].timeSlots ??= [];
+      if (booking.start_time && booking.end_time) summary[date].timeSlots.push({ start: booking.start_time, end: booking.end_time });
+    });
+
+    Object.values(summary).forEach((entry: any) => {
+      const occupied = (start: number, end: number) => entry.timeSlots.some((slot: any) => {
+        const slotStart = timeToMinutes(slot.start);
+        const slotEnd = timeToMinutes(slot.end);
+        return slotStart !== null && slotEnd !== null && intervalsOverlap(start, end, slotStart, slotEnd);
+      });
+      entry.status = publicWindows.some(([start, end]) => !occupied(start, end)) ? "partial" : "full";
+      delete entry.timeSlots;
     });
 
     return successResponse(c, {

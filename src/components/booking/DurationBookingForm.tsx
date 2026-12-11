@@ -5,8 +5,8 @@ import { CalendarView } from './CalendarView';
 import { TimeSlotSelector, TimeSlot } from './TimeSlotSelector';
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
-import { buildPublicBookingPayload } from '@/lib/api/bookings';
-import { supabase } from '@/utils/supabase/client';
+import { createBooking, normalizeTimes } from '@/api/createBooking';
+import { useBookingTermsVersion } from '@/hooks/useBookingTermsVersion';
 
 interface DurationBookingFormProps {
   onSuccess?: () => void;
@@ -26,6 +26,8 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
 
   const { data: packages = [] } = usePackages();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const { version: termsVersion, loading: termsVersionLoading } = useBookingTermsVersion();
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -36,6 +38,10 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (termsVersionLoading || !termsVersion) {
+      toast.error('Current venue terms could not be verified. Please refresh and try again.');
+      return;
+    }
 
     // Validation
     const errors: string[] = [];
@@ -46,14 +52,21 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
     if (!selectedTimeSlot) {
       errors.push('Please select a time slot');
     }
-    if (!formData.fullName || formData.fullName.trim().length < 2) {
-      errors.push('Full name is required (minimum 2 characters)');
+    if (!formData.fullName.trim() || formData.fullName.trim().length < 2 || !/\p{L}/u.test(formData.fullName)) {
+      errors.push('Enter a name with at least 2 characters and one letter');
     }
-    if (!formData.phone || formData.phone.trim().length < 10) {
-      errors.push('Valid phone number is required (minimum 10 digits)');
+    const normalizedPhone = formData.phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(normalizedPhone)) errors.push('Enter a valid 10-digit mobile number');
+    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(formData.email.trim())) {
+      errors.push('Enter a valid email address or leave it blank');
     }
-    if (!formData.guestCount || parseInt(formData.guestCount) < 1) {
-      errors.push('Guest count is required (minimum 1 guest)');
+    if (formData.specialRequests.length > 1000) errors.push('Special requirements must be 1,000 characters or fewer');
+    const guestCount = Number(formData.guestCount);
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 1500) {
+      errors.push('Guest count must be a whole number from 1 to 1,500');
+    }
+    if (!termsAccepted) {
+      errors.push('Please accept the venue policies and terms');
     }
 
     if (errors.length > 0) {
@@ -67,26 +80,21 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
     setIsSubmitting(true);
 
     try {
-      // Build normalized payload using centralized function
-      const payload = buildPublicBookingPayload({
+      const slot = normalizeTimes(selectedTimeSlot || '');
+      await createBooking({
         full_name: formData.fullName,
         mobile: formData.phone,
         booking_date: selectedDate,
-        time_slot: selectedTimeSlot,  // Will be converted to start/end times
-        guest_count: parseInt(formData.guestCount),
+        start_time: slot.start,
+        end_time: slot.end,
+        guest_count: guestCount,
         package_id: formData.packageId || null,
         special_requests: formData.specialRequests || null,
         email: formData.email || null,
-        additional_notes: `Duration Booking - ${selectedTimeSlot} slot`,
+        additional_notes: `Duration booking - ${selectedTimeSlot} slot`,
+        terms_accepted: termsAccepted,
+        terms_version: termsVersion,
       });
-
-      console.log('Create booking payload', payload);
-
-      const { data, error } = await supabase.from('bookings').insert([payload]).select().single();
-
-      if (error) {
-        throw error;
-      }
 
       toast.success('Duration Booking Submitted!', {
         description: 'We will contact you shortly to confirm your booking.',
@@ -103,6 +111,7 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
       });
       setSelectedDate('');
       setSelectedTimeSlot(undefined);
+      setTermsAccepted(false);
 
       onSuccess?.();
     } catch (error: any) {
@@ -245,6 +254,7 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleInputChange}
+                  maxLength={100}
                   placeholder="Enter your full name"
                   required
                   style={inputStyle}
@@ -262,6 +272,7 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
+                  maxLength={254}
                   placeholder="your.email@example.com"
                   style={inputStyle}
                 />
@@ -278,6 +289,8 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
                   name="phone"
                   value={formData.phone}
                   onChange={handleInputChange}
+                  inputMode="numeric"
+                  maxLength={16}
                   placeholder="+91 XXXXX XXXXX"
                   required
                   style={inputStyle}
@@ -297,6 +310,8 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
                   onChange={handleInputChange}
                   placeholder="Enter number of guests"
                   min="1"
+                  max="1500"
+                  step="1"
                   required
                   style={inputStyle}
                 />
@@ -335,6 +350,7 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
                   onChange={handleInputChange}
                   placeholder="Any special requests or requirements..."
                   rows={4}
+                  maxLength={1000}
                   style={{ ...inputStyle, resize: 'vertical' }}
                 />
                 <p style={{ fontSize: '0.75rem', color: '#666', marginTop: '0.5rem' }}>
@@ -343,6 +359,10 @@ export function DurationBookingForm({ onSuccess }: DurationBookingFormProps) {
               </div>
 
               {/* Submit Button */}
+              <label style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required />
+                <span>I agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Dream Avenue venue policies and terms</a>.</span>
+              </label>
               <motion.button
                 type="submit"
                 disabled={isSubmitting}

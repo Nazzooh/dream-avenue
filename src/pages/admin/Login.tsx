@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/auth/useAuth';
@@ -71,7 +71,6 @@ export function AdminLogin() {
   };
 
   return <main className="admin-login-shell">
-    <div className="admin-login-plot" aria-hidden="true"><svg viewBox="0 0 1440 960" preserveAspectRatio="xMidYMid slice"><g className="admin-login-plot-lines"><path d="M-160 210 1550 20M-160 390 1550 200M-160 570 1550 380M-160 750 1550 560M-160 930 1550 740M120-160 330 1120M380-160 590 1120M640-160 850 1120M900-160 1110 1120M1160-160 1370 1120" /></g><g className="admin-login-plot-points"><circle cx="205" cy="310" r="5"/><circle cx="770" cy="455" r="5"/><circle cx="1120" cy="220" r="5"/><circle cx="1230" cy="700" r="5"/></g></svg></div>
     <section className="admin-login-intro" aria-label="Dream Avenue admin access"><p className="admin-login-kicker">Dream Avenue Event Hall</p><h1>Run every celebration with clarity.</h1><p>Secure staff access for bookings, venue operations, and client care.</p></section>
     <section className="admin-login-panel" aria-label="Admin sign in">
       <div className="admin-login-brand"><span aria-hidden="true">DA</span><div><strong>Dream Avenue</strong><small>Admin workspace</small></div></div>

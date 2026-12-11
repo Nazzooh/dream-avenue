@@ -28,6 +28,8 @@ import './styles/admin-responsive.css';
 import './styles/editorial-theme.css';
 import './styles/policies.css';
 import './styles/motion-polish.css';
+import './styles/public-stats.css';
+import './styles/admin-public-stats.css';
 
 const SmartSlotBookingPage = lazy(() => import('./pages/SmartSlotBookingPage'));
 const TermsAndConditions = lazy(() => import('./pages/TermsAndConditions'));
@@ -43,6 +45,7 @@ const AdminAvailability = lazy(() => import('./pages/admin/Availability').then((
 const AdminRequests = lazy(() => import('./pages/admin/Requests').then((m) => ({ default: m.AdminRequests })));
 const AdminBookings = lazy(() => import('./pages/admin/Bookings').then((m) => ({ default: m.AdminBookings })));
 const AnalyticsSettings = lazy(() => import('./pages/admin/AnalyticsSettings').then((m) => ({ default: m.AnalyticsSettings })));
+const PublicStatsSettings = lazy(() => import('./pages/admin/PublicStats').then((m) => ({ default: m.PublicStatsSettings })));
 const AdminPartners = lazy(() => import('./pages/admin/Partners').then((m) => ({ default: m.AdminPartners })));
 const AdminActivity = lazy(() => import('./pages/admin/Activity').then((m) => ({ default: m.AdminActivity })));
 const AdminTasks = lazy(() => import('./pages/admin/Tasks').then((m) => ({ default: m.AdminTasks })));
@@ -98,6 +101,7 @@ export default function App() {
                   <Route path="requests" element={protectedAdminPage(<AdminRequests />, 'access')} />
                   <Route path="bookings" element={protectedAdminPage(<AdminBookings />, 'operations')} />
                   <Route path="analytics" element={protectedAdminPage(<AnalyticsSettings />, 'analytics')} />
+                  <Route path="website-stats" element={protectedAdminPage(<PublicStatsSettings />, 'public_stats')} />
                   <Route path="partners" element={protectedAdminPage(<AdminPartners />, 'partners')} />
                   <Route path="activity" element={protectedAdminPage(<AdminActivity />, 'audit')} />
                   <Route path="tasks" element={protectedAdminPage(<AdminTasks />, 'tasks')} />

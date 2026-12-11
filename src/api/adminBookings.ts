@@ -8,11 +8,8 @@ async function ensureAdminSession() {
   const { data } = await supabase.auth.getSession();
   const session = data.session;
   if (!session) throw new Error('Not authenticated');
-  // prefer root role; fallback to metadata
-  const rootRole = (session.user as any).role;
-  const metaRole = (session.user as any)?.user_metadata?.role;
-  const isAdmin = rootRole === 'admin' || metaRole === 'admin';
-  if (!isAdmin) throw new Error('Admin role required');
+  const { data: role, error } = await supabase.rpc('admin_role', { uid: session.user.id });
+  if (error || !['developer', 'owner', 'manager', 'coordinator'].includes(role)) throw new Error('Active admin access required');
   return session;
 }
 
@@ -21,84 +18,55 @@ async function ensureAdminSession() {
  * Note: RPC signature expected: admin_confirm_booking(p_booking_id uuid, p_admin_id uuid)
  */
 export async function adminConfirmBooking(p_booking_id: string, p_admin_id: string) {
-  log.info("adminConfirmBooking", { p_booking_id, p_admin_id });
-  const { data, error } = await supabase.rpc("admin_confirm_booking", {
-    p_booking_id,
-    p_admin_id,
-  });
-
-  if (error) {
-    log.error("admin_confirm_booking rpc error", error);
-    throw error;
-  }
-  return data;
+  log.info("adminConfirmBooking", { p_booking_id });
+  void p_admin_id;
+  return adminTransitionBooking(p_booking_id, 'confirmed');
 }
 
 /**
  * Call admin_cancel_booking RPC.
  */
-export async function adminCancelBooking(p_booking_id: string, p_admin_id: string) {
-  log.info("adminCancelBooking", { p_booking_id, p_admin_id });
-  const { data, error } = await supabase.rpc("admin_cancel_booking", {
-    p_booking_id,
-    p_admin_id,
-  });
-
-  if (error) {
-    log.error("admin_cancel_booking rpc error", error);
-    throw error;
-  }
-  return data;
+export async function adminCancelBooking(p_booking_id: string, p_admin_id: string, reason?: string) {
+  log.info("adminCancelBooking", { p_booking_id });
+  void p_admin_id;
+  if (!reason?.trim()) throw new Error('A cancellation reason is required');
+  return adminTransitionBooking(p_booking_id, 'cancelled', reason.trim());
 }
 
 /**
  * Alias for adminCancelBooking (for backwards compatibility)
  */
-export async function cancelBooking({ adminId, bookingId }) {
-  const payload = { p_booking_id: bookingId, p_admin_id: adminId };
-  console.log("[API] cancelBooking PAYLOAD:", payload);
-  const { data, error } = await supabase.rpc("admin_cancel_booking", payload);
-  if (error) throw error;
-  return data;
+export async function cancelBooking({ adminId, bookingId, reason }: { adminId?: string; bookingId: string; reason?: string }) {
+  void adminId;
+  if (!reason?.trim()) throw new Error('A cancellation reason is required');
+  return adminTransitionBooking(bookingId, 'cancelled', reason.trim());
 }
 
 /**
  * Confirm booking with object params and inline auth check
  */
 export async function confirmBooking({ bookingId, adminId }: { bookingId: string; adminId: string }): Promise<any> {
-  const { data, error } = await supabase.rpc("admin_confirm_booking", {
-    p_booking_id: bookingId,
-    p_admin_id: adminId,
-  });
-  if (error) throw error;
-  return data;
+  void adminId;
+  return adminTransitionBooking(bookingId, 'confirmed');
 }
 
 /**
  * Confirm booking (object params - matches SQL: admin_confirm_booking(p_admin_id, p_booking_id))
  */
 export async function confirmBookingV2({ adminId, bookingId }: { adminId: string; bookingId: string; }) {
+  void adminId;
   await ensureAdminSession();
-  const payload = { p_admin_id: adminId, p_booking_id: bookingId };
-  console.log('FINAL RPC PAYLOAD confirmBooking', payload);
-  const { data, error } = await supabase.rpc('admin_confirm_booking', payload);
-  if (error) {
-    console.error('[API] admin_confirm_booking error', error);
-    throw error;
-  }
-  return data;
+  return adminTransitionBooking(bookingId, 'confirmed');
 }
 
 /**
  * Cancel booking (object params - matches SQL: admin_cancel_booking(p_admin_id, p_booking_id))
  */
-export async function cancelBookingV2({ adminId, bookingId }: { adminId: string; bookingId: string; }) {
+export async function cancelBookingV2({ adminId, bookingId, reason }: { adminId: string; bookingId: string; reason?: string; }) {
+  void adminId;
+  if (!reason?.trim()) throw new Error('A cancellation reason is required');
   await ensureAdminSession();
-  const payload = { p_admin_id: adminId, p_booking_id: bookingId };
-  console.log('FINAL RPC PAYLOAD cancelBooking', payload);
-  const { data, error } = await supabase.rpc('admin_cancel_booking', payload);
-  if (error) throw error;
-  return data;
+  return adminTransitionBooking(bookingId, 'cancelled', reason.trim());
 }
 
 /**
@@ -186,7 +154,7 @@ export async function adminUpdateBookingDetailsV2(params: {
  * )
  */
 export async function adminUpdateBookingDetails(bookingId: string, payload: any) {
-  log.info("adminUpdateBookingDetails", { bookingId, payload });
+  log.info("adminUpdateBookingDetails", { bookingId, fields: Object.keys(payload || {}) });
   
   // Get admin ID from current session if not provided
   let adminId = payload.p_admin_id || payload.admin_id;
@@ -209,7 +177,7 @@ export async function adminUpdateBookingDetails(bookingId: string, payload: any)
     p_admin_id: adminId,
   };
   
-  log.info("RPC payload for admin_update_booking_details", rpcPayload);
+  log.info("admin_update_booking_details request", { bookingId, fields: Object.keys(rpcPayload) });
   
   const { data, error } = await supabase.rpc("admin_update_booking_details", rpcPayload);
 
@@ -223,41 +191,20 @@ export async function adminUpdateBookingDetails(bookingId: string, payload: any)
 /**
  * Update booking status (admin only)
  */
-export async function adminUpdateBookingStatus(bookingId: string, status: string) {
+export async function adminUpdateBookingStatus(bookingId: string, status: string, reason?: string) {
   log.info("adminUpdateBookingStatus", { bookingId, status });
-  
-  const { data, error } = await supabase
-    .from("bookings")
-    .update({ status })
-    .eq("id", bookingId)
-    .select()
-    .single();
-
-  if (error) {
-    log.error("adminUpdateBookingStatus failed", error);
-    throw error;
+  if (['cancelled', 'declined'].includes(status) && !reason?.trim()) {
+    throw new Error('A reason is required to cancel or decline a booking');
   }
-  return data;
+  return adminTransitionBooking(bookingId, status, reason?.trim());
 }
 
 /**
  * Update booking (admin only) - generic update
  */
 export async function adminUpdateBooking(bookingId: string, payload: any) {
-  log.info("adminUpdateBooking", { bookingId, payload });
-  
-  const { data, error } = await supabase
-    .from("bookings")
-    .update(payload)
-    .eq("id", bookingId)
-    .select()
-    .single();
-
-  if (error) {
-    log.error("adminUpdateBooking failed", error);
-    throw error;
-  }
-  return data;
+  log.info("adminUpdateBooking", { bookingId, fields: Object.keys(payload || {}) });
+  throw new Error('Generic booking updates are disabled. Use the workflow, details, extras, consultation, or notes action.');
 }
 
 /**
@@ -265,17 +212,9 @@ export async function adminUpdateBooking(bookingId: string, payload: any) {
  */
 export async function adminDeleteBooking(bookingId: string) {
   log.info("adminDeleteBooking", { bookingId });
-  
-  const { error } = await supabase
-    .from("bookings")
-    .delete()
-    .eq("id", bookingId);
-
-  if (error) {
-    log.error("adminDeleteBooking failed", error);
-    throw error;
-  }
-  return { success: true };
+  const { data, error } = await supabase.rpc('admin_delete_booking', { p_booking_id: bookingId });
+  if (error) throw error;
+  return data;
 }
 
 /**
@@ -369,7 +308,7 @@ export async function getBookingActions(bookingId: string): Promise<any[]> {
  * Update booking details - simplified version
  */
 export async function updateBookingDetails(payload) {
-  console.log("[API] updateBookingDetails PAYLOAD:", payload);
+  console.log("[API] updateBookingDetails fields:", Object.keys(payload || {}));
   const { data, error } = await supabase.rpc("admin_update_booking_details", payload);
   if (error) throw error;
   return data;
@@ -397,30 +336,8 @@ export async function adminTransitionBooking(bookingId: string, status: string, 
     p_contact_outcome: contactOutcome || null,
   });
 
-  if (!error) return data;
-
-  // Fallback: If RPC does not exist (PGRST202 / 404), update bookings table directly
-  log.warn("admin_transition_booking RPC unavailable, executing direct table update", error);
-  const updatePayload: Record<string, any> = {
-    status,
-    updated_at: new Date().toISOString(),
-  };
-  if (note) {
-    updatePayload.admin_notes = note;
-  }
-
-  const { data: directData, error: directError } = await supabase
-    .from("bookings")
-    .update(updatePayload)
-    .eq("id", bookingId)
-    .select()
-    .single();
-
-  if (directError) {
-    log.error("adminTransitionBooking direct update failed", directError);
-    throw directError;
-  }
-  return directData;
+  if (error) throw error;
+  return data;
 }
 
 export async function adminUpdateBookingConsultation(bookingId: string, payload: {
@@ -437,32 +354,18 @@ export async function adminUpdateBookingConsultation(bookingId: string, payload:
     p_change_note: payload.changeNote || null,
   });
 
-  if (!error) return data;
+  if (error) throw error;
+  return data;
+}
 
-  // Fallback: If RPC does not exist, update bookings table directly
-  log.warn("admin_update_booking_consultation RPC unavailable, executing direct table update", error);
-  const updatePayload: Record<string, any> = {
-    updated_at: new Date().toISOString(),
-  };
-  if (payload.consultationNotes) {
-    updatePayload.admin_notes = payload.consultationNotes;
-  }
-  if (typeof payload.quotedTotal === 'number') {
-    updatePayload.final_price = payload.quotedTotal;
-  }
-
-  const { data: directData, error: directError } = await supabase
-    .from("bookings")
-    .update(updatePayload)
-    .eq("id", bookingId)
-    .select()
-    .single();
-
-  if (directError) {
-    log.error("adminUpdateBookingConsultation direct update failed", directError);
-    throw directError;
-  }
-  return directData;
+export async function adminUpdateBookingNotes(bookingId: string, notes: string) {
+  if (notes.length > 1000) throw new Error('Admin notes must be 1,000 characters or fewer');
+  const { data, error } = await supabase.rpc('admin_update_booking_notes', {
+    p_booking_id: bookingId,
+    p_admin_notes: notes,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function getBookingWorkflowHistory(bookingId: string) {

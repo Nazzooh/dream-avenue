@@ -12,7 +12,6 @@ import {
   adminUpdateBookingStatus,
   adminUpdateBooking,
   adminDeleteBooking,
-  adminCancelBooking,
   adminTransitionBooking,
 } from "../api/adminBookings";
 import {
@@ -21,8 +20,6 @@ import {
 } from "../api/adminBookingsStats";
 import { BookingCreate, BookingUpdate, BookingStatus } from "../schemas/bookings";
 import { toast } from "sonner";
-import { supabase } from "../lib/supabase";
-import { isAdminRole } from '../lib/adminPermissions';
 
 // GET all bookings with filters
 export const useBookings = (filters?: {
@@ -159,23 +156,8 @@ export const useCancelBooking = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string) => {
-      // Get current admin ID
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-      
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id, role')
-        .eq('id', user.id)
-        .single();
-      
-      if (!profile || !isAdminRole(profile.role)) {
-        throw new Error('Admin access required');
-      }
-      
-      return adminCancelBooking(id, profile.id);
-    },
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      adminTransitionBooking(id, 'cancelled', note),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: bookingKeys.all });
       queryClient.invalidateQueries({ queryKey: ['calendar_availability'] });

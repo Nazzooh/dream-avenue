@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { supabase } from "@/utils/supabase/client";
 import {
   getLatestAnalytics,
+  getLatestPublicAnalytics,
   getAnalyticsHistory,
   insertAnalyticsSnapshot,
   analyticsAppendOnlyKeys,
@@ -63,6 +64,34 @@ export function useLatestAnalytics() {
   return query;
 }
 
+/** Public-safe latest snapshot; the query selects only fields rendered on the home page. */
+export function useLatestPublicAnalytics() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: [...analyticsAppendOnlyKeys.latest(), "public"],
+    queryFn: getLatestPublicAnalytics,
+    staleTime: 30000,
+    refetchOnWindowFocus: true,
+  });
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("public_analytics_summary_inserts")
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "analytics_summary",
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: analyticsAppendOnlyKeys.latest() });
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
+  return query;
+}
+
 /**
  * Hook to fetch analytics history
  * Shows the last N snapshots for audit/review purposes
@@ -83,14 +112,11 @@ export function useInsertAnalyticsSnapshot() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ 
-      updates, 
-      updatedBy 
-    }: { 
+    mutationFn: async ({ updates }: {
       updates: AnalyticsSummaryUpdate; 
       updatedBy?: string;
     }) => {
-      return insertAnalyticsSnapshot(updates, updatedBy);
+      return insertAnalyticsSnapshot(updates);
     },
     onSuccess: (data) => {
       console.log('✅ Analytics snapshot inserted successfully:', data);
