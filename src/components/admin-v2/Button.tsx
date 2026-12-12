@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onDrag'> {
   variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'gold';
   size?: 'sm' | 'md' | 'lg';
   icon?: LucideIcon;

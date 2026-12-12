@@ -319,6 +319,9 @@ export function Packages() {
                 <SpotlightSurface key={pkg.id || index}>
                 <motion.div
                   className="package-card"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 34, delay: Math.min(index * 0.05, 0.25) }}
                   whileTap={{ scale: 0.99 }}
                   style={{
                     flex: '0 0 clamp(320px, 84vw, 380px)',

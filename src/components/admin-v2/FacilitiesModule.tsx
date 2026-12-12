@@ -1,4 +1,5 @@
 import { FormEvent, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import {
   Building2, Edit3, Eye, EyeOff, Grid3X3, Image as ImageIcon, List, Loader2,
@@ -15,6 +16,7 @@ import { Modal } from './Modal';
 import { AdminActionButton } from './AdminActionButton';
 import { AdminSelect } from './AdminSelect';
 import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 const iconOptions = [
   { value: 'sparkles', label: 'Sparkles', Icon: Sparkles },
@@ -40,13 +42,14 @@ export default function FacilitiesModule() {
   const createMutation = useCreateFacility();
   const updateMutation = useUpdateFacility();
   const deleteMutation = useDeleteFacility();
-  const { schedule: scheduleDelete } = useDelayedUndoDelete();
+  const { schedule: scheduleDelete, pendingKeys } = useDelayedUndoDelete();
 
   const visibleFacilities = useMemo(() => facilities.filter((facility) => {
+    if (pendingKeys.includes(`facility:${facility.id}`)) return false;
     const matchingSearch = `${facility.title} ${facility.category || ''} ${facility.subtitles || ''} ${facility.description || ''}`.toLowerCase().includes(search.trim().toLowerCase());
     const matchingVisibility = visibility === 'all' || (visibility === 'active' ? facility.is_active : !facility.is_active);
     return matchingSearch && matchingVisibility;
-  }), [facilities, search, visibility]);
+  }), [facilities, pendingKeys, search, visibility]);
 
   const closeEditor = () => {
     setIsEditorOpen(false);
@@ -100,7 +103,8 @@ export default function FacilitiesModule() {
     scheduleDelete(`facility:${facilityId}`, facility.title, () => deleteMutation.mutateAsync(facilityId));
   };
 
-  const activeCount = facilities.filter((facility) => facility.is_active).length;
+  const displayedFacilities = facilities.filter((facility) => !pendingKeys.includes(`facility:${facility.id}`));
+  const activeCount = displayedFacilities.filter((facility) => facility.is_active).length;
   const hasFilters = search.trim() || visibility !== 'all';
 
   return (
@@ -117,9 +121,9 @@ export default function FacilitiesModule() {
       </header>
 
       <div className="da-catalogue-summary" aria-label="Facilities summary">
-        <span><strong>{facilities.length}</strong> facilities</span>
+        <span><strong>{displayedFacilities.length}</strong> facilities</span>
         <span><strong>{activeCount}</strong> live on the website</span>
-        <span><strong>{facilities.length - activeCount}</strong> hidden drafts</span>
+        <span><strong>{displayedFacilities.length - activeCount}</strong> hidden drafts</span>
       </div>
 
       <section className="da-catalogue-panel">
@@ -147,10 +151,19 @@ export default function FacilitiesModule() {
           <div className="da-catalogue-empty"><Building2 size={34} /><h2>No facilities found</h2><p>{hasFilters ? 'Try changing the search or visibility filter.' : 'Add the first facility that helps clients picture their event.'}</p>{hasFilters && <Button type="button" variant="outline" onClick={() => { setSearch(''); setVisibility('all'); }}>Clear filters</Button>}</div>
         ) : (
           <div className={`da-facility-collection ${viewMode === 'list' ? 'is-list' : ''}`}>
+            <AnimatePresence initial={false}>
             {visibleFacilities.map((facility) => {
               const Icon = getIcon(facility.icon);
               return (
-                <article className="da-facility-card" key={facility.id}>
+                <motion.article
+                  className="da-facility-card"
+                  key={facility.id}
+                  layout
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={SPRINGS.snappy}
+                >
                   <div className="da-facility-image">
                     {facility.image_url ? <img src={facility.image_url} alt="" /> : <div className="da-image-placeholder"><ImageIcon size={28} /></div>}
                     <span className={facility.is_active ? 'da-status-chip live' : 'da-status-chip'}>{facility.is_active ? 'Live' : 'Hidden'}</span>
@@ -191,9 +204,10 @@ export default function FacilitiesModule() {
                       <Trash2 size={15} />
                     </button>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
+            </AnimatePresence>
           </div>
         )}
       </section>

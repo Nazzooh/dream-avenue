@@ -1,5 +1,7 @@
 // src/components/admin-v2/MediaModalHeader.tsx
 import { X, Image as ImageIcon, Upload } from 'lucide-react';
+import { motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 interface MediaModalHeaderProps {
   title: string;
@@ -58,7 +60,9 @@ export function MediaModalHeader({
           type="button"
           onClick={() => onTabChange('library')}
           className={`media-header-tab-btn ${activeTab === 'library' ? 'active' : ''}`}
+          style={{ position: 'relative', isolation: 'isolate' }}
         >
+          {activeTab === 'library' && <motion.span layoutId="media-modal-tab-pill" aria-hidden="true" className="media-header-tab-pill" transition={SPRINGS.snappy} />}
           <ImageIcon size={15} />
           <span>Browse Library</span>
           <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-semibold ml-0.5">
@@ -69,7 +73,9 @@ export function MediaModalHeader({
           type="button"
           onClick={() => onTabChange('upload')}
           className={`media-header-tab-btn ${activeTab === 'upload' ? 'active' : ''}`}
+          style={{ position: 'relative', isolation: 'isolate' }}
         >
+          {activeTab === 'upload' && <motion.span layoutId="media-modal-tab-pill" aria-hidden="true" className="media-header-tab-pill" transition={SPRINGS.snappy} />}
           <Upload size={15} />
           <span>Upload New</span>
         </button>

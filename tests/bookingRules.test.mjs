@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BOOKING_TERMS_VERSION,
   bookingSlotsOverlap,
+  isValidBookingMobile,
   normalizeBookingMobile,
   normalizeTimes,
   validateBookingInput,
@@ -34,9 +35,14 @@ test('rejects blank and symbol-only names but accepts names with letters', () =>
   assert.match(validateBookingInput({ ...valid, full_name: '!!!' }, { now }), /letter/i);
 });
 
-test('normalizes a country-prefixed phone, then requires exactly ten digits', () => {
+test('normalizes a country-prefixed phone and requires a 10-digit Indian mobile number', () => {
   assert.equal(normalizeBookingMobile('+91 98765-43210'), '9876543210');
-  assert.equal(validateBookingInput({ ...valid, mobile: '12345' }, { now }), 'Enter a valid 10-digit mobile number.');
+  assert.equal(isValidBookingMobile('+91 98765-43210'), true);
+  for (const mobile of ['1234567890', '5123456789', '0000000000', '999999999', 'abc9876543210']) {
+    assert.equal(isValidBookingMobile(mobile), false, mobile);
+    assert.match(validateBookingInput({ ...valid, mobile }, { now }), /Indian mobile number/i, mobile);
+  }
+  assert.match(validateBookingInput({ ...valid, mobile: '12345' }, { now }), /Indian mobile number/i);
   assert.match(validateBookingInput({ ...valid, mobile: 'abcdefghij' }, { now }), /mobile/i);
   assert.match(validateBookingInput({ ...valid, mobile: 'abc9876543210' }, { now }), /mobile/i);
 });

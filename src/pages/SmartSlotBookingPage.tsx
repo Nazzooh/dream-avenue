@@ -25,7 +25,7 @@ import { SlotSelectorGrid, SLOT_OPTIONS, SHORT_DURATION_SLOT } from '../componen
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
 import { createBooking, normalizeTimes } from '@/api/createBooking';
-import { validateBookingInput } from '@/lib/bookingRules';
+import { isValidBookingMobile, validateBookingInput } from '@/lib/bookingRules';
 import { useBookingTermsVersion } from '@/hooks/useBookingTermsVersion';
 import { CONTACT_INFO } from '@/constants/contact';
 import { usePublicPreferences } from '@/context/PublicPreferences';
@@ -946,7 +946,7 @@ export default function SmartSlotBookingPage() {
                           {/* Mobile */}
                           <div>
                             <label htmlFor="booking-mobile" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
-                              Mobile Number (10 digits) *
+                              Mobile Number (10-digit Indian number) *
                             </label>
                             <div style={{ position: 'relative' }}>
                               <input
@@ -954,10 +954,13 @@ export default function SmartSlotBookingPage() {
                                 type="tel"
                                 inputMode="numeric"
                                 maxLength={10}
+                                pattern="[6-9][0-9]{9}"
+                                title="Enter a 10-digit Indian mobile number starting with 6–9"
                                 required
                                 placeholder="9876543210"
                                 value={mobile}
                                 onChange={handleMobileChange}
+                                aria-invalid={mobile.length === 10 && !isValidBookingMobile(mobile)}
                                 style={{
                                   width: '100%',
                                   padding: '12px 14px 12px 40px',
@@ -971,6 +974,11 @@ export default function SmartSlotBookingPage() {
                               />
                               <Phone size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#737E72' }} />
                             </div>
+                            {mobile.length === 10 && !isValidBookingMobile(mobile) && (
+                              <small role="alert" style={{ display: 'block', marginTop: '6px', color: '#b42318', fontSize: '0.75rem' }}>
+                                Enter a valid Indian mobile number starting with 6–9.
+                              </small>
+                            )}
                           </div>
                         </div>
 
@@ -1047,20 +1055,20 @@ export default function SmartSlotBookingPage() {
 
                         <button
                           type="submit"
-                          disabled={isSubmitting || !termsAccepted || mobile.length !== 10}
+                          disabled={isSubmitting || !termsAccepted || !isValidBookingMobile(mobile)}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '10px',
                             padding: '14px 32px',
-                            background: (termsAccepted && mobile.length === 10 && !isSubmitting) ? '#537517' : '#C5CEB8',
+                          background: (termsAccepted && isValidBookingMobile(mobile) && !isSubmitting) ? '#537517' : '#C5CEB8',
                             color: '#FFFFFF',
                             borderRadius: '12px',
                             fontWeight: 700,
                             fontSize: '1rem',
                             border: 'none',
-                            cursor: (termsAccepted && mobile.length === 10 && !isSubmitting) ? 'pointer' : 'not-allowed',
-                            boxShadow: (termsAccepted && mobile.length === 10) ? '0 6px 20px rgba(83, 117, 23, 0.3)' : 'none',
+                          cursor: (termsAccepted && isValidBookingMobile(mobile) && !isSubmitting) ? 'pointer' : 'not-allowed',
+                          boxShadow: (termsAccepted && isValidBookingMobile(mobile)) ? '0 6px 20px rgba(83, 117, 23, 0.3)' : 'none',
                           }}
                         >
                           {isSubmitting ? (

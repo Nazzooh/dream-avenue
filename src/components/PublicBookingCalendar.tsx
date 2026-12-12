@@ -229,7 +229,8 @@ export function PublicBookingCalendar({
       </div>
 
       {/* Calendar grid */}
-      <AnimatePresence mode="wait" initial={false} custom={monthDirection}>
+      <div style={{ position: 'relative', overflow: 'hidden' }}>
+      <AnimatePresence mode="popLayout" initial={false} custom={monthDirection}>
       <motion.div
         key={`${year}-${month}`}
         custom={monthDirection}
@@ -322,6 +323,7 @@ export function PublicBookingCalendar({
         })}
       </motion.div>
       </AnimatePresence>
+      </div>
 
       {/* Legend */}
       <div

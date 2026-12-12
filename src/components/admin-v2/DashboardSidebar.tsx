@@ -16,13 +16,12 @@ import {
   UserPlus,
   TrendingUp,
   Terminal,
-  ChevronLeft,
-  ChevronRight,
-  Users,
-  ExternalLink
+  ChevronLeft, Users
 } from 'lucide-react';
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { can, roleLabel } from '@/lib/adminPermissions';
+import { motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 interface DashboardSidebarProps {
   currentPage: string;
@@ -135,14 +134,18 @@ export function DashboardSidebar({
 
           {/* Desktop Discreet Header Collapse Toggle */}
           {onToggleCollapse && (
-            <button
+            <motion.button
               onClick={onToggleCollapse}
               className="sidebar-lux-collapse-button"
               title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              type="button"
+              whileTap={{ scale: 0.92 }}
             >
-              {isCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-            </button>
+              <motion.span animate={{ rotate: isCollapsed ? 180 : 0 }} transition={SPRINGS.snappy}>
+                <ChevronLeft size={15} />
+              </motion.span>
+            </motion.button>
           )}
 
           {/* Mobile Close Button */}
@@ -195,11 +198,18 @@ export function DashboardSidebar({
                       key={item.id}
                       to={item.path}
                       className={`sidebar-lux-link ${isActive ? 'active' : ''}`}
+                      style={{ isolation: 'isolate' }}
                       onClick={() => onClose()}
                       title={isCollapsed ? item.label : undefined}
                     >
-                      <Icon className="sidebar-lux-link-icon" />
-                      {!isCollapsed && <span>{item.label}</span>}
+                      {isActive && <motion.span
+                        layoutId="sidebar-active-pill"
+                        aria-hidden="true"
+                        style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: 11, background: 'var(--lux-olive-light)', boxShadow: 'var(--lux-shadow-xs)' }}
+                        transition={SPRINGS.snappy}
+                      />}
+                      <Icon className="sidebar-lux-link-icon" style={{ position: 'relative', zIndex: 1 }} />
+                      {!isCollapsed && <span style={{ position: 'relative', zIndex: 1 }}>{item.label}</span>}
                     </Link>
                   );
                 })}
