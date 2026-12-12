@@ -1,0 +1,11 @@
+project_id = "njxtiaokvgoaxjcrnxzo"
+
+[functions.make-server-308644a4]
+enabled = true
+verify_jwt = true
+entrypoint = "../src/supabase/functions/server/index.tsx"
+import_map = "../src/supabase/functions/server/deno.json"
+
+[functions.staff-directory]
+enabled = true
+verify_jwt = true
