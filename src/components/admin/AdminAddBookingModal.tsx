@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
-import { supabase } from '@/utils/supabase/client';
+import { createManualBooking } from '@/api/admin/calendar';
 
 interface AdminAddBookingModalProps {
   isOpen: boolean;
@@ -27,7 +27,7 @@ const TIME_SLOT_OPTIONS: TimeSlotOption[] = [
   { value: 'evening', label: 'Evening (14:00 - 18:00)', startTime: '14:00', endTime: '18:00' },
   { value: 'night', label: 'Night (18:00 - 22:00)', startTime: '18:00', endTime: '22:00' },
   { value: 'full_day', label: 'Full Day (10:00 - 18:00)', startTime: '10:00', endTime: '18:00' },
-  { value: 'short_duration', label: 'Short Duration (4-5 hours)', startTime: '10:00', endTime: '18:00' },
+  { value: 'short_duration', label: 'Short Duration (4-5 hours)', startTime: '10:00', endTime: '15:00' },
   { value: 'custom', label: 'Custom Times', startTime: null, endTime: null },
 ];
 
@@ -37,7 +37,6 @@ const EVENT_TYPE_OPTIONS = [
   { value: 'get_together', label: '🎉 Get Together' },
   { value: 'awareness_class', label: '📚 Awareness Class' },
   { value: 'normal', label: '📅 Normal Event' },
-  { value: 'special', label: '✨ Special Event' },
 ];
 
 const FLOOR_CLEANING_COST = 3000;
@@ -99,77 +98,59 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
 
   const handleSubmit = async () => {
     // Validation
-    if (!fullName.trim()) {
-      toast.error('Please enter customer name');
+    if (fullName.trim().length < 2 || fullName.trim().length > 100 || !/\p{L}/u.test(fullName)) {
+      toast.error('Enter a customer name from 2 to 100 characters that includes a letter');
       return;
     }
-    if (!mobile.trim()) {
-      toast.error('Please enter mobile number');
+    const normalizedMobile = mobile.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(normalizedMobile)) {
+      toast.error('Enter a valid 10-digit mobile number');
+      return;
+    }
+    if (email.trim() && (email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(email.trim()))) {
+      toast.error('Enter a valid email address or leave it blank');
       return;
     }
     if (!selectedPackageId) {
       toast.error('Please select a package');
       return;
     }
-    if (guestCount < 1) {
-      toast.error('Guest count must be at least 1');
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 1500) {
+      toast.error('Guest count must be a whole number from 1 to 1,500');
+      return;
+    }
+    if (specialRequests.length > 1000 || additionalNotes.length > 1000) {
+      toast.error('Notes must be 1,000 characters or fewer');
       return;
     }
     
-    // Time validation for custom slot
-    if (timeSlot === 'custom') {
-      if (!startTime || !endTime) {
-        toast.error('Please enter both start and end times');
-        return;
-      }
-      if (startTime >= endTime) {
-        toast.error('Start time must be before end time');
-        return;
-      }
+    if (!startTime || !endTime || startTime >= endTime) {
+      toast.error('Choose a valid start and end time');
+      return;
     }
 
     setIsSubmitting(true);
 
     try {
-      // Get current admin session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('No active session');
-      }
-
-      // Build payload with proper scalar values
-      const payload = {
-        p_booking_date: selectedDate,
-        p_full_name: fullName.trim(),
-        p_mobile: mobile.trim(),
-        p_email: email.trim() || null,
-        p_event_type: eventType,
-        p_guest_count: guestCount,
-        p_package_id: selectedPackageId,
-        p_time_slot: timeSlot === 'custom' ? 'short_duration' : timeSlot, // Map 'custom' to 'short_duration'
-        // Send scalar time values (null for non-short_duration, or actual time strings)
-        p_start_time: (timeSlot === 'short_duration' || timeSlot === 'custom') ? startTime : null,
-        p_end_time: (timeSlot === 'short_duration' || timeSlot === 'custom') ? endTime : null,
-        p_special_requests: specialRequests.trim() || null,
-        p_additional_notes: additionalNotes.trim() || null,
-        p_garbage_bags: garbageBags,
-        p_plates_small: platesSmall,
-        p_plates_large: platesLarge,
-        p_cooking_gas_qty: cookingGasQty,
-        p_admin_price_adjustment: adminPriceAdjustment,
-        p_admin_id: session.user.id,
-      };
-
-      console.log('📤 FINAL ADMIN CREATE BOOKING RPC PAYLOAD:', payload);
-
-      const { data, error } = await supabase.rpc('admin_create_booking', payload);
-
-      if (error) {
-        console.error('❌ RPC Error:', error);
-        throw new Error(error.message);
-      }
-
-      console.log('✅ Booking created:', data);
+      const data = await createManualBooking({
+        booking_date: selectedDate,
+        full_name: fullName.trim(),
+        mobile: normalizedMobile,
+        email: email.trim() || undefined,
+        event_type: eventType,
+        guest_count: guestCount,
+        package_id: selectedPackageId || undefined,
+        time_slot: (timeSlot === 'custom' ? 'short_duration' : timeSlot) as 'morning' | 'evening' | 'night' | 'full_day' | 'short_duration',
+        start_time: startTime,
+        end_time: endTime,
+        special_requests: specialRequests.trim() || undefined,
+        additional_notes: additionalNotes.trim() || undefined,
+        garbage_bags: garbageBags,
+        plates_small: platesSmall,
+        plates_large: platesLarge,
+        cooking_gas_qty: cookingGasQty,
+        admin_price_adjustment: adminPriceAdjustment,
+      });
 
       toast.success('Booking created successfully', {
         description: `Booking for ${fullName} on ${selectedDate}`,
@@ -321,6 +302,7 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           type="text"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
+                          maxLength={100}
                           placeholder="Enter customer name"
                           style={{
                             width: '100%',
@@ -340,6 +322,8 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           type="tel"
                           value={mobile}
                           onChange={(e) => setMobile(e.target.value)}
+                          inputMode="numeric"
+                          maxLength={16}
                           placeholder="Enter mobile number"
                           style={{
                             width: '100%',
@@ -359,6 +343,7 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
+                          maxLength={254}
                           placeholder="Enter email address"
                           style={{
                             width: '100%',
@@ -379,6 +364,8 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           value={guestCount}
                           onChange={(e) => setGuestCount(parseInt(e.target.value) || 0)}
                           min="1"
+                          max="1500"
+                          step="1"
                           style={{
                             width: '100%',
                             padding: '0.75rem',
@@ -432,6 +419,7 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           onChange={(e) => setSpecialRequests(e.target.value)}
                           placeholder="Any special requests from customer..."
                           rows={3}
+                          maxLength={1000}
                           style={{
                             width: '100%',
                             padding: '0.75rem',
@@ -452,6 +440,7 @@ export function AdminAddBookingModal({ isOpen, onClose, selectedDate, onSuccess 
                           onChange={(e) => setAdditionalNotes(e.target.value)}
                           placeholder="Internal notes (not visible to customer)..."
                           rows={3}
+                          maxLength={1000}
                           style={{
                             width: '100%',
                             padding: '0.75rem',

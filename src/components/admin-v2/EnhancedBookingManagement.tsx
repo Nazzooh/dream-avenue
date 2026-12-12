@@ -5,11 +5,10 @@ import { Search, Calendar, Users, Mail, Phone, FileText, Download, Trash2, Eye, 
 import { useBookings } from '@/hooks/useBookings';
 import { toast } from 'sonner';
 import {
-  confirmBooking,
-  cancelBooking,
   updateBookingDetails,
   updateBookingExtras,
-  getBookingActions
+  getBookingActions,
+  adminTransitionBooking,
 } from '@/api/adminBookings';
 import { isAdmin, getCurrentProfile } from '@/lib/adminAuth';
 import { supabase } from '@/lib/supabase';
@@ -75,14 +74,14 @@ export function EnhancedBookingManagement() {
       }
 
       if (newStatus === 'confirmed') {
-        // Use admin_confirm_booking RPC for confirmation
-        await confirmBooking({ bookingId, adminId: session.user.id });
+        await adminTransitionBooking(bookingId, 'confirmed');
         toast.success('Booking confirmed', {
           description: 'Status updated successfully with audit trail',
         });
       } else if (newStatus === 'cancelled') {
-        // Use admin_cancel_booking RPC for cancellation
-        await cancelBooking({ adminId: session.user.id, bookingId });
+        const reason = window.prompt('Enter a reason for cancelling this booking:')?.trim();
+        if (!reason) return;
+        await adminTransitionBooking(bookingId, 'cancelled', reason);
         toast.success('Booking cancelled', {
           description: 'Calendar slots freed automatically',
         });

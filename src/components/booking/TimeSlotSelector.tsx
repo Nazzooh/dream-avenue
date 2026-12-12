@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Sun, Sunset, Moon, Check } from 'lucide-react';
 
-export type TimeSlot = 'morning' | 'noon' | 'evening' | 'night';
+export type TimeSlot = 'morning' | 'evening' | 'night' | 'full_day';
 
 interface TimeSlotOption {
   id: TimeSlot;
@@ -16,29 +16,29 @@ const TIME_SLOTS: TimeSlotOption[] = [
     id: 'morning',
     label: 'Morning',
     icon: Sun,
-    time: '6 AM - 12 PM',
+    time: '10 AM - 2 PM',
     color: '#FFD97D',
-  },
-  {
-    id: 'noon',
-    label: 'Afternoon',
-    icon: Sun,
-    time: '12 PM - 5 PM',
-    color: '#F4A261',
   },
   {
     id: 'evening',
     label: 'Evening',
     icon: Sunset,
-    time: '5 PM - 9 PM',
+    time: '2 PM - 6 PM',
     color: '#E76F51',
   },
   {
     id: 'night',
     label: 'Night',
     icon: Moon,
-    time: '9 PM - 12 AM',
+    time: '6 PM - 10 PM',
     color: '#8884D8',
+  },
+  {
+    id: 'full_day',
+    label: 'Full Day',
+    icon: Sun,
+    time: '10 AM - 6 PM',
+    color: '#537517',
   },
 ];
 

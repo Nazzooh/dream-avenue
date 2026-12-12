@@ -5,6 +5,32 @@ import { successResponse, errorResponse, validationErrorResponse, notFoundRespon
 import { bookingSchema, bookingUpdateSchema } from "../schemas/validation.ts";
 
 const bookings = new Hono();
+const publicWindows = [[600, 840], [840, 1080], [1080, 1320], [600, 1080], [600, 900]] as const;
+
+const timeToMinutes = (value: string | null | undefined) => {
+  if (!value) return null;
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
+  return match ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3] || 0) / 60 : null;
+};
+
+const intervalsOverlap = (start: number, end: number, otherStart: number, otherEnd: number) =>
+  start < otherEnd && otherStart < end;
+
+async function authorizeBookingAdmin(c: any, supabase: any, permission: 'operations' | 'destructive' = 'operations') {
+  const token = c.req.header('authorization')?.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return errorResponse(c, 'Sign in required', 401);
+  const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+  if (userError || !user) return errorResponse(c, 'Invalid session', 401);
+  const [{ data: profile, error: profileError }, { data: staffRecord, error: staffError }] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    supabase.from('staff_directory').select('is_active').eq('id', user.id).maybeSingle(),
+  ]);
+  if (profileError || staffError || !profile || staffRecord?.is_active === false) return errorResponse(c, 'Active admin access required', 403);
+  const allowed = permission === 'operations'
+    ? ['developer', 'owner', 'manager', 'coordinator'].includes(profile.role)
+    : ['developer', 'owner'].includes(profile.role);
+  return allowed ? null : errorResponse(c, 'Insufficient admin permission', 403);
+}
 
 // ============================================
 // RATE LIMITING & SECURITY
@@ -63,9 +89,10 @@ const checkBookingConflicts = async (
 ) => {
   let query = supabase
     .from("bookings")
-    .select("*")
+    .select("start_time, end_time, status")
     .eq("booking_date", bookingDate)
-    .in("status", ["confirmed", "pending"]);
+    .not("status", "in", '("cancelled","declined")')
+    .or("is_active.is.null,is_active.eq.true");
 
   if (excludeId) {
     query = query.neq("id", excludeId);
@@ -75,37 +102,22 @@ const checkBookingConflicts = async (
 
   if (error) throw error;
 
-  // Check if venue is fully booked (max 2 events per day)
-  if (existingBookings && existingBookings.length >= 2) {
-    return {
-      hasConflict: true,
-      message: "Venue is fully booked for this date",
-      existingBookings,
-    };
+  const requestedStart = timeToMinutes(startTime);
+  const requestedEnd = timeToMinutes(endTime);
+  if ((startTime || endTime) && (requestedStart === null || requestedEnd === null || requestedStart >= requestedEnd)) {
+    return { hasConflict: true, message: "Choose a valid start and end time", existingBookings: [] };
   }
 
-  // If time slots are specified, check for time conflicts
-  if (startTime && endTime && existingBookings && existingBookings.length > 0) {
-    const hasTimeConflict = existingBookings.some((booking) => {
-      if (!booking.start_time || !booking.end_time) return false;
-
-      const bookingStart = booking.start_time;
-      const bookingEnd = booking.end_time;
-
-      return (
-        (startTime >= bookingStart && startTime < bookingEnd) ||
-        (endTime > bookingStart && endTime <= bookingEnd) ||
-        (startTime <= bookingStart && endTime >= bookingEnd)
-      );
-    });
-
-    if (hasTimeConflict) {
-      return {
-        hasConflict: true,
-        message: "Time slot conflict with existing booking",
-        existingBookings,
-      };
-    }
+  const occupied = (start: number, end: number) => (existingBookings || []).some((booking) => {
+    const bookingStart = timeToMinutes(booking.start_time);
+    const bookingEnd = timeToMinutes(booking.end_time);
+    return bookingStart !== null && bookingEnd !== null && intervalsOverlap(start, end, bookingStart, bookingEnd);
+  });
+  const fullyBooked = requestedStart === null
+    ? publicWindows.every(([start, end]) => occupied(start, end))
+    : occupied(requestedStart, requestedEnd!);
+  if (fullyBooked) {
+    return { hasConflict: true, message: requestedStart === null ? "Venue is fully booked for this date" : "Time slot conflict with existing booking", existingBookings };
   }
 
   return {
@@ -119,6 +131,8 @@ const checkBookingConflicts = async (
 bookings.get("/", async (c) => {
   try {
     const supabase = createSupabaseClient();
+    const authorizationError = await authorizeBookingAdmin(c, supabase);
+    if (authorizationError) return authorizationError;
     const status = c.req.query("status");
     const date = c.req.query("date");
     const startDate = c.req.query("start_date");
@@ -160,6 +174,8 @@ bookings.get("/:id", async (c) => {
   try {
     const id = c.req.param("id");
     const supabase = createSupabaseClient();
+    const authorizationError = await authorizeBookingAdmin(c, supabase);
+    if (authorizationError) return authorizationError;
     const { data, error } = await supabase
       .from("bookings")
       .select("*")
@@ -199,77 +215,33 @@ bookings.post("/", async (c) => {
     }
 
     const body = await c.req.json();
-    const validation = bookingSchema.safeParse(body);
-
-    if (!validation.success) {
-      return validationErrorResponse(c, validation.error.format());
+    if (!body || body.terms_accepted !== true || !body.terms_version || !body.request_token) {
+      return errorResponse(c, 'Current venue terms and a request token are required', 400);
     }
-
-    const bookingData = validation.data;
     const supabase = createSupabaseClient();
+    const { data, error } = await supabase.rpc('submit_booking_request', {
+      p_full_name: body.full_name,
+      p_mobile: body.mobile || body.phone,
+      p_booking_date: body.booking_date,
+      p_start_time: body.start_time,
+      p_end_time: body.end_time,
+      p_guest_count: body.guest_count,
+      p_package_id: body.package_id || null,
+      p_special_requests: body.special_requests || null,
+      p_email: body.email || null,
+      p_additional_notes: body.additional_notes || null,
+      p_terms_accepted: body.terms_accepted,
+      p_terms_version: body.terms_version,
+      p_request_token: body.request_token,
+    });
+    if (error) return c.json({ success: false, error: error.message }, error.code === '23P01' ? 409 : 400);
 
-    // Validate package exists and is active
-    if (bookingData.package_id) {
-      const { data: packageData, error: pkgError } = await supabase
-        .from("packages")
-        .select("id, name, is_active")
-        .eq("id", bookingData.package_id)
-        .single();
-
-      if (pkgError || !packageData) {
-        return errorResponse(c, "Invalid package selected", 400);
-      }
-
-      if (packageData.is_active === false) {
-        return errorResponse(c, `Package "${packageData.name}" is currently unavailable`, 400);
-      }
-    }
-
-    // Check for conflicts before creating
-    const conflictCheck = await checkBookingConflicts(
-      supabase,
-      bookingData.booking_date,
-      bookingData.start_time || null,
-      bookingData.end_time || null
-    );
-
-    if (conflictCheck.hasConflict) {
-      return c.json(
-        {
-          success: false,
-          error: conflictCheck.message,
-          conflicts: conflictCheck.existingBookings,
-        },
-        409 // Conflict status
-      );
-    }
-
-    // Create the booking
-    const { data, error } = await supabase
-      .from("bookings")
-      .insert([bookingData])
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // Log booking creation event
-    await logBookingEvent(
-      supabase,
-      data.id,
-      "booking_created",
-      {
-        booking_date: bookingData.booking_date,
-        guest_count: bookingData.guest_count,
-        package_id: bookingData.package_id,
-        ip_address: ip,
-      }
-    );
+    await logBookingEvent(supabase, data, 'booking_created', { ip_address: ip });
 
     return c.json(
       {
         success: true,
-        data,
+        data: { id: data },
         message: "Booking created successfully",
         remaining_requests: rateCheck.remaining,
       },
@@ -281,166 +253,11 @@ bookings.post("/", async (c) => {
   }
 });
 
-// UPDATE booking with conflict detection
-bookings.put("/:id", async (c) => {
-  try {
-    const id = c.req.param("id");
-    const body = await c.req.json();
-    const validation = bookingUpdateSchema.safeParse(body);
-
-    if (!validation.success) {
-      return validationErrorResponse(c, validation.error.format());
-    }
-
-    const updateData = validation.data;
-    const supabase = createSupabaseClient();
-
-    // If booking date or time is being changed, check for conflicts
-    if (updateData.booking_date || updateData.start_time || updateData.end_time) {
-      // Get current booking to compare
-      const { data: currentBooking, error: fetchError } = await supabase
-        .from("bookings")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-      if (fetchError) {
-        if (fetchError.code === "PGRST116") {
-          return notFoundResponse(c, "Booking");
-        }
-        throw fetchError;
-      }
-
-      const dateToCheck = updateData.booking_date || currentBooking.booking_date;
-      const startTimeToCheck = updateData.start_time !== undefined 
-        ? updateData.start_time 
-        : currentBooking.start_time;
-      const endTimeToCheck = updateData.end_time !== undefined
-        ? updateData.end_time
-        : currentBooking.end_time;
-
-      const conflictCheck = await checkBookingConflicts(
-        supabase,
-        dateToCheck,
-        startTimeToCheck,
-        endTimeToCheck,
-        id // Exclude current booking from conflict check
-      );
-
-      if (conflictCheck.hasConflict) {
-        return c.json(
-          {
-            success: false,
-            error: conflictCheck.message,
-            conflicts: conflictCheck.existingBookings,
-          },
-          409
-        );
-      }
-    }
-
-    // Update the booking
-    const { data, error } = await supabase
-      .from("bookings")
-      .update(updateData)
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) {
-      if (error.code === "PGRST116") {
-        return notFoundResponse(c, "Booking");
-      }
-      throw error;
-    }
-
-    return successResponse(c, data, "Booking updated successfully");
-  } catch (err) {
-    console.error("Booking update error:", err);
-    return errorResponse(c, "Failed to update booking");
-  }
-});
-
-// DELETE booking
-bookings.delete("/:id", async (c) => {
-  try {
-    const id = c.req.param("id");
-    const supabase = createSupabaseClient();
-
-    // Optionally: Check if booking can be deleted (not in the past, etc.)
-    const { error } = await supabase
-      .from("bookings")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
-
-    return successResponse(c, null, "Booking deleted successfully");
-  } catch (err) {
-    console.error("Booking delete error:", err);
-    return errorResponse(c, "Failed to delete booking");
-  }
-});
-
-// UPDATE booking status with audit trail
-bookings.patch("/:id/status", async (c) => {
-  try {
-    const id = c.req.param("id");
-    const body = await c.req.json();
-    const { status, notes, admin_id } = body;
-
-    if (!status || !["pending", "confirmed", "cancelled", "completed"].includes(status)) {
-      return errorResponse(c, "Invalid status. Must be: pending, confirmed, cancelled, or completed", 400);
-    }
-
-    const supabase = createSupabaseClient();
-    
-    // Get current booking status
-    const { data: currentBooking, error: fetchError } = await supabase
-      .from("bookings")
-      .select("*")
-      .eq("id", id)
-      .single();
-
-    if (fetchError) {
-      if (fetchError.code === "PGRST116") {
-        return notFoundResponse(c, "Booking");
-      }
-      throw fetchError;
-    }
-
-    const previousStatus = currentBooking.status;
-
-    // Update booking status
-    const { data, error } = await supabase
-      .from("bookings")
-      .update({ status })
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // Log status change event
-    await logBookingEvent(
-      supabase,
-      id,
-      "status_changed",
-      {
-        previous_status: previousStatus,
-        new_status: status,
-        notes: notes || null,
-        changed_by: admin_id || "system",
-      },
-      admin_id
-    );
-
-    return successResponse(c, data, `Booking status updated from ${previousStatus} to ${status}`);
-  } catch (err: any) {
-    console.error("Booking status update error:", err);
-    return errorResponse(c, err.message || "Failed to update booking status");
-  }
-});
+// All booking changes go through the authenticated Supabase RPCs used by the
+// current admin app. This service-role proxy refuses direct mutations.
+bookings.put("/:id", (c) => errorResponse(c, 'Direct booking updates are disabled. Use the consultation workflow RPCs.', 405));
+bookings.delete("/:id", (c) => errorResponse(c, 'Direct booking deletion is disabled. Use the protected admin RPC.', 405));
+bookings.patch("/:id/status", (c) => errorResponse(c, 'Direct status changes are disabled. Use the booking workflow RPC.', 405));
 
 // CHECK availability before booking (helper endpoint)
 bookings.post("/check-availability", async (c) => {
@@ -476,6 +293,8 @@ bookings.get("/:id/events", async (c) => {
   try {
     const id = c.req.param("id");
     const supabase = createSupabaseClient();
+    const authorizationError = await authorizeBookingAdmin(c, supabase);
+    if (authorizationError) return authorizationError;
 
     const { data, error } = await supabase
       .from("booking_events")
@@ -496,6 +315,8 @@ bookings.get("/:id/events", async (c) => {
 bookings.get("/search/advanced", async (c) => {
   try {
     const supabase = createSupabaseClient();
+    const authorizationError = await authorizeBookingAdmin(c, supabase);
+    if (authorizationError) return authorizationError;
     const status = c.req.query("status");
     const search = c.req.query("q");
     const dateFrom = c.req.query("date_from");

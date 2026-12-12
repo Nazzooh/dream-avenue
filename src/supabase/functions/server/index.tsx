@@ -61,7 +61,13 @@ const requireAdminAuth = async (req: Request, supabase: any, permission: Workspa
     .eq('id', user.id)
     .maybeSingle();
 
-  if (profileError || !profile || !hasWorkspacePermission(profile.role, permission)) {
+  const { data: staffRecord, error: staffError } = await supabase
+    .from('staff_directory')
+    .select('is_active')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profileError || staffError || !profile || staffRecord?.is_active === false || !hasWorkspacePermission(profile.role, permission)) {
     return { authorized: false, response: errorResponse('Forbidden: Your team role cannot perform this action', 403) };
   }
 
@@ -71,7 +77,7 @@ const requireAdminAuth = async (req: Request, supabase: any, permission: Workspa
 const validateRequired = (obj: any, fields: string[]) => {
   if (!obj || typeof obj !== 'object') return 'Invalid request body';
   const missing = fields.filter((f) => !obj[f]);
-  return missing.length > 0 ? Missing required fields:  : null;
+  return missing.length > 0 ? `Missing required fields: ${missing.join(', ')}` : null;
 };
 
 serve(async (req) => {
@@ -263,7 +269,7 @@ serve(async (req) => {
     if (path === '/api/availability' && method === 'GET') {
       const startDate = url.searchParams.get('start_date');
       const endDate = url.searchParams.get('end_date');
-      let query = supabase.from('bookings').select('booking_date, start_time, end_time, guest_count, status').neq('status', 'cancelled');
+      let query = supabase.from('bookings').select('booking_date, start_time, end_time, guest_count, status').not('status', 'in', '("cancelled","declined")').or('is_active.is.null,is_active.eq.true');
       if (startDate) query = query.gte('booking_date', startDate);
       if (endDate) query = query.lte('booking_date', endDate);
       const { data, error } = await query;
@@ -274,38 +280,62 @@ serve(async (req) => {
     if (path === '/api/availability/check' && method === 'GET') {
       const date = url.searchParams.get('date');
       if (!date) return errorResponse('Date is required', 400);
-      const { data, error } = await supabase.from('bookings').select('booking_date, start_time, end_time, status').eq('booking_date', date).neq('status', 'cancelled');
+      const startTime = url.searchParams.get('start_time');
+      const endTime = url.searchParams.get('end_time');
+      const timeToMinutes = (value: string | null) => {
+        if (!value) return null;
+        const match = /^(?:([01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/.exec(value);
+        return match ? Number(match[1]) * 60 + Number(match[2]) + Number(match[3] || 0) / 60 : null;
+      };
+      const requestedStart = timeToMinutes(startTime);
+      const requestedEnd = timeToMinutes(endTime);
+      if ((startTime || endTime) && (requestedStart === null || requestedEnd === null || requestedStart >= requestedEnd)) {
+        return errorResponse('Choose a valid start and end time', 400);
+      }
+      const { data, error } = await supabase.from('bookings').select('booking_date, start_time, end_time, status').eq('booking_date', date).not('status', 'in', '("cancelled","declined")').or('is_active.is.null,is_active.eq.true');
       if (error) throw error;
-      const conflicts = data || [];
-      return successResponse({ available: conflicts.length === 0, conflicts, date });
+      const bookingsForDate = data || [];
+      const publicWindows = [[600, 840], [840, 1080], [1080, 1320], [600, 1080], [600, 900]] as const;
+      const overlaps = (start: number, end: number) => bookingsForDate.some((booking) => {
+        const bookingStart = timeToMinutes(booking.start_time);
+        const bookingEnd = timeToMinutes(booking.end_time);
+        return bookingStart !== null && bookingEnd !== null && start < bookingEnd && bookingStart < end;
+      });
+      const hasConflict = requestedStart !== null && requestedEnd !== null && overlaps(requestedStart, requestedEnd);
+      const available = requestedStart !== null && requestedEnd !== null
+        ? !hasConflict
+        : publicWindows.some(([start, end]) => !overlaps(start, end));
+      return successResponse({ available, hasConflict, conflicts: bookingsForDate, date });
     }
 
     // BOOKINGS ROUTES
     if (path.startsWith('/api/bookings')) {
       const id = path.split('/')[3];
 
-      // Public Booking creation
+      // Public Booking creation is forwarded to the database's strict,
+      // idempotent RPC. The service role never writes a booking row directly.
       if (method === 'POST') {
         const body = await req.json();
-        const err = validateRequired(body, ['full_name', 'phone', 'booking_date']);
+        const err = validateRequired(body, ['full_name', 'booking_date', 'start_time', 'end_time', 'terms_accepted', 'terms_version', 'request_token']);
         if (err) return errorResponse(err, 400);
-
-        const bookingPayload = {
-          full_name: String(body.full_name).slice(0, 100),
-          mobile: String(body.phone || body.mobile || '').slice(0, 20),
-          booking_date: body.booking_date,
-          start_time: body.start_time || null,
-          end_time: body.end_time || null,
-          guest_count: Number(body.guest_count) || 0,
-          package_id: body.package_id || null,
-          special_requests: body.special_requests ? String(body.special_requests).slice(0, 1000) : null,
-          email: body.email ? String(body.email).slice(0, 100) : null,
-          status: 'pending',
-        };
-
-        const { data, error } = await supabase.from('bookings').insert([bookingPayload]).select().single();
-        if (error) throw error;
-        return successResponse(data, 'Booking created successfully', 201);
+        const mobile = String(body.mobile || body.phone || '');
+        const { data, error } = await supabase.rpc('submit_booking_request', {
+          p_full_name: String(body.full_name),
+          p_mobile: mobile,
+          p_booking_date: body.booking_date,
+          p_start_time: body.start_time,
+          p_end_time: body.end_time,
+          p_guest_count: body.guest_count,
+          p_package_id: body.package_id || null,
+          p_special_requests: body.special_requests || null,
+          p_email: body.email || null,
+          p_additional_notes: body.additional_notes || null,
+          p_terms_accepted: body.terms_accepted,
+          p_terms_version: body.terms_version,
+          p_request_token: body.request_token,
+        });
+        if (error) return errorResponse(error.message, error.code === '23P01' ? 409 : 400);
+        return successResponse({ id: data }, 'Booking request submitted', 201);
       }
 
       // Protected admin operations
@@ -324,29 +354,40 @@ serve(async (req) => {
         return successResponse(data);
       }
       if (method === 'PUT' && id) {
-        const body = await req.json();
-        const { data, error } = await supabase.from('bookings').update(body).eq('id', id).select().maybeSingle();
-        if (error) throw error;
-        if (!data) return errorResponse('Booking not found', 404);
-        return successResponse(data, 'Booking updated successfully');
+        return errorResponse('Direct booking updates are disabled. Use the consultation workflow RPCs.', 405);
       }
       if (method === 'DELETE' && id) {
-        const { error } = await supabase.from('bookings').delete().eq('id', id);
-        if (error) throw error;
-        return successResponse(null, 'Booking deleted successfully');
+        return errorResponse('Direct booking deletion is disabled. Use the protected admin deletion RPC.', 405);
       }
     }
 
     // ANALYTICS & DASHBOARD STATS
     if (path === '/api/analytics/summary' && method === 'GET') {
-      const { data } = await supabase.from('analytics_summary').select('events_hosted, guests_served, client_satisfaction').limit(1).maybeSingle();
+      let { data, error } = await supabase
+        .from('analytics_summary')
+        .select('events_hosted, guests_served, client_satisfaction, events_hosted_label, events_hosted_note, guests_served_label, guests_served_note, client_satisfaction_label, client_satisfaction_note, capacity_value, capacity_label, capacity_note, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const missingPublicCopyColumns = error && (
+        error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        /column .* does not exist|could not find the .*column|schema cache/i.test(error.message || '')
+      );
+      if (missingPublicCopyColumns) {
+        ({ data, error } = await supabase
+          .from('analytics_summary')
+          .select('events_hosted, guests_served, client_satisfaction, updated_at')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle());
+      }
+
+      if (error) return errorResponse('Public statistics are unavailable', 503);
       return jsonResponse({
         success: true,
-        data: {
-          events_hosted: data?.events_hosted ?? 100,
-          guests_served: data?.guests_served ?? 2000,
-          client_satisfaction: data?.client_satisfaction ?? 100,
-        },
+        data: data ?? null,
       });
     }
 

@@ -57,6 +57,7 @@ export function AdminBookings() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
+  const [cancellationReason, setCancellationReason] = useState('');
   const [bookingToDelete, setBookingToDelete] = useState<Booking | null>(null);
   const limit = 20;
 
@@ -95,9 +96,11 @@ export function AdminBookings() {
 
   const cancelBooking = async () => {
     if (!bookingToCancel?.id) return;
+    if (!cancellationReason.trim()) { toast.error('Enter a reason before cancelling'); return; }
     try {
-      await cancelBookingMutation.mutateAsync(bookingToCancel.id);
+      await cancelBookingMutation.mutateAsync({ id: bookingToCancel.id, note: cancellationReason.trim() });
       setBookingToCancel(null);
+      setCancellationReason('');
       refresh();
       toast.success('Booking cancelled');
     } catch {
@@ -221,7 +224,7 @@ export function AdminBookings() {
 
       <AnimatePresence>
         {isViewModalOpen && selectedBooking && <BookingDetailsModal booking={selectedBooking} onClose={() => { setIsViewModalOpen(false); setSelectedBooking(null); }} onStatusUpdate={updateStatus} onCancel={setBookingToCancel} onDelete={setBookingToDelete} formatDate={formatDate} formatTime={formatTime} formatEventType={formatEventType} formatTimeSlot={formatTimeSlot} updateStatusMutation={updateStatusMutation} refetchBookings={refresh} />}
-        {bookingToCancel && <ConfirmationModal title="Cancel booking" message={`Cancel the booking for ${bookingToCancel.full_name}?`} confirmText="Cancel booking" cancelText="Keep booking" onConfirm={cancelBooking} onCancel={() => setBookingToCancel(null)} isDangerous />}
+        {bookingToCancel && <ConfirmationModal title="Cancel booking" message={`Cancel the booking for ${bookingToCancel.full_name}? This will release the time slot.`} confirmText="Cancel booking" cancelText="Keep booking" onConfirm={cancelBooking} onCancel={() => { setBookingToCancel(null); setCancellationReason(''); }} isDangerous reasonInput={{ value: cancellationReason, onChange: setCancellationReason, label: 'Cancellation reason' }} confirmDisabled={cancelBookingMutation.isPending} />}
         {bookingToDelete && <ConfirmationModal title="Delete permanently" message={`Delete the booking for ${bookingToDelete.full_name}? This cannot be undone.`} confirmText="Delete booking" cancelText="Keep booking" onConfirm={deleteBooking} onCancel={() => setBookingToDelete(null)} isDangerous />}
       </AnimatePresence>
     </section>

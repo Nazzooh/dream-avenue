@@ -1,6 +1,9 @@
 ﻿import { supabase } from '@/utils/supabase/client';
 
 // Public booking creation payload
+import { BOOKING_TERMS_VERSION, normalizeBookingMobile, normalizeTimes, validateBookingInput } from '@/lib/bookingRules';
+import { getBookingRequestToken, releaseBookingRequestToken } from '@/lib/bookingRequestToken';
+
 export type BookingPayload = {
   full_name: string;
   mobile: string;
@@ -13,44 +16,46 @@ export type BookingPayload = {
   email?: string | null;
   additional_notes?: string | null;
   user_id?: string | null;   // public user or null
+  terms_accepted: boolean;
+  terms_version?: string;
+  request_token?: string;
 };
 
-// Converts UI slot to scalar times
-export function normalizeTimes(slot: string) {
-  switch (slot) {
-    case 'morning':
-    case 'half_day_morning':
-      return { start: '10:00', end: '14:00' };
-    case 'evening':
-    case 'half_day_evening':
-      return { start: '14:00', end: '18:00' };
-    case 'night':
-      return { start: '18:00', end: '22:00' };
-    case 'full_day':
-      return { start: '10:00', end: '18:00' };
-    case 'short_duration':
-      return { start: '10:00', end: '18:00' };
-    default:
-      return { start: null, end: null };
-  }
+export { normalizeTimes };
+
+function requestFingerprint(payload: Omit<BookingPayload, 'request_token'>): string {
+  return JSON.stringify(payload);
 }
 
 export async function createBooking(payload: BookingPayload) {
-  const safePayload = {
-    full_name: payload.full_name,
-    mobile: payload.mobile,
-    booking_date: payload.booking_date,
-    start_time: payload.start_time,
-    end_time: payload.end_time,
-    guest_count: payload.guest_count ?? 0,
-    package_id: payload.package_id ?? null,
-    special_requests: payload.special_requests ?? null,
-    email: payload.email ?? null,
-    additional_notes: payload.additional_notes ?? null,
-    status: 'pending'
+  const normalizedPayload = {
+    ...payload,
+    full_name: typeof payload.full_name === 'string' ? payload.full_name.trim() : payload.full_name,
+    mobile: normalizeBookingMobile(payload.mobile),
+    email: typeof payload.email === 'string' ? payload.email.trim() || null : null,
+    terms_version: payload.terms_version || BOOKING_TERMS_VERSION,
   };
+  const validationError = validateBookingInput(normalizedPayload);
+  if (validationError) throw new Error(validationError);
 
-  console.log('[CREATE BOOKING] final payload:', safePayload);
+  const fingerprint = requestFingerprint(normalizedPayload);
+  const requestToken = getBookingRequestToken(fingerprint, payload.request_token);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestToken)) {
+    throw new Error('Booking request token is invalid. Please retry the request.');
+  }
+
+  const safePayload = {
+    full_name: normalizedPayload.full_name,
+    mobile: normalizedPayload.mobile,
+    booking_date: normalizedPayload.booking_date,
+    start_time: normalizedPayload.start_time,
+    end_time: normalizedPayload.end_time,
+    guest_count: normalizedPayload.guest_count,
+    package_id: payload.package_id ?? null,
+    special_requests: payload.special_requests?.trim() || null,
+    email: normalizedPayload.email,
+    additional_notes: payload.additional_notes?.trim() || null,
+  };
 
   const { data, error } = await supabase.rpc('submit_booking_request', {
     p_full_name: safePayload.full_name,
@@ -63,12 +68,16 @@ export async function createBooking(payload: BookingPayload) {
     p_special_requests: safePayload.special_requests,
     p_email: safePayload.email,
     p_additional_notes: safePayload.additional_notes,
+    p_terms_accepted: payload.terms_accepted,
+    p_terms_version: normalizedPayload.terms_version,
+    p_request_token: requestToken,
   });
 
   if (error) {
-    console.error('[createBooking] ERROR:', error);
     throw error;
   }
+
+  releaseBookingRequestToken(fingerprint);
 
   return { id: data };
 }

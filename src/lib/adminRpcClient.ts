@@ -39,13 +39,13 @@ export async function adminRpc<T = any>(
  * Changes booking status from 'pending' to 'confirmed'
  */
 export async function adminConfirmBooking(bookingId: string): Promise<void> {
-  const profile = await assertAdmin('confirm booking');
-
-  console.log('📞 RPC: admin_confirm_booking', { p_booking_id: bookingId, p_admin_id: profile.id });
-
-  const { data, error } = await supabase.rpc('admin_confirm_booking', {
+  await assertAdmin('confirm booking');
+  const { data, error } = await supabase.rpc('admin_transition_booking', {
     p_booking_id: bookingId,
-    p_admin_id: profile.id,
+    p_to_status: 'confirmed',
+    p_note: null,
+    p_appointment_at: null,
+    p_contact_outcome: null,
   });
 
   if (error) {
@@ -61,14 +61,15 @@ export async function adminConfirmBooking(bookingId: string): Promise<void> {
  * Backend signature: admin_cancel_booking(p_booking_id uuid, p_admin_id uuid)
  * Changes booking status to 'cancelled' and frees calendar slots
  */
-export async function adminCancelBooking(bookingId: string): Promise<void> {
-  const profile = await assertAdmin('cancel booking');
-
-  console.log('📞 RPC: admin_cancel_booking', { p_booking_id: bookingId, p_admin_id: profile.id });
-
-  const { data, error } = await supabase.rpc('admin_cancel_booking', {
+export async function adminCancelBooking(bookingId: string, reason: string): Promise<void> {
+  await assertAdmin('cancel booking');
+  if (!reason.trim()) throw new Error('A cancellation reason is required');
+  const { data, error } = await supabase.rpc('admin_transition_booking', {
     p_booking_id: bookingId,
-    p_admin_id: profile.id,
+    p_to_status: 'cancelled',
+    p_note: reason.trim(),
+    p_appointment_at: null,
+    p_contact_outcome: null,
   });
 
   if (error) {
@@ -124,7 +125,7 @@ export async function adminUpdateBookingDetails(params: {
     p_admin_id: profile.id,
   };
 
-  console.log('📞 RPC: admin_update_booking_details', rpcPayload);
+  console.log('📞 RPC: admin_update_booking_details', { bookingId: params.bookingId, fields: Object.keys(rpcPayload) });
 
   const { data, error } = await supabase.rpc('admin_update_booking_details', rpcPayload);
 

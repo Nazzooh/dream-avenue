@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/utils/supabase/client';
 import { formatAdminHistory } from '@/utils/formatAdminHistory';
 import { adminUpdateBookingDetails } from '@/api/bookings';
-import { getBookingActions, confirmBooking, adminUpdateBookingExtras, adminUpdateBookingConsultation, getBookingWorkflowHistory } from '@/api/adminBookings';
+import { getBookingActions, adminUpdateBookingExtras, adminUpdateBookingConsultation, adminUpdateBookingNotes, getBookingWorkflowHistory } from '@/api/adminBookings';
 
 function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDelete, formatDate, formatTime, formatEventType, formatTimeSlot, updateStatusMutation, refetchBookings }: {
   booking: Booking;
@@ -199,41 +199,11 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
   }, [editTimeSlot]);
 
   const handleConfirmBooking = async () => {
-    try {
-      // Get current admin session
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.user?.id) {
-        toast.error('Admin session not found. Please log in again.');
-        return;
-      }
-
-      const adminId = session.user.id;
-      
-      console.log('🔄 Confirming booking:', { bookingId: booking.id, adminId });
-      
-      // Call the confirmBooking function
-      await confirmBooking({ bookingId: booking.id!, adminId });
-      
-      toast.success(
-        <div>
-          <strong>Booking Confirmed!</strong>
-          <p style={{ fontSize: '0.875rem', marginTop: '4px', opacity: 0.9 }}>
-            ✓ Date automatically blocked in calendar
-          </p>
-        </div>,
-        { duration: 4000 }
-      );
-      
-      // Refresh bookings list
-      refetchBookings();
-      
-      // Close modal
-      onClose();
-    } catch (error: any) {
-      console.error('❌ Confirm booking failed:', error);
-      toast.error(error.message || 'Failed to confirm booking. Please try again.');
+    if (booking.status !== 'quotation_in_progress') {
+      toast.error('Move this booking to quotation in progress before confirming it.');
+      return;
     }
+    onStatusUpdate(booking.id!, 'confirmed');
   };
 
   const handleSaveNotes = async () => {
@@ -241,19 +211,9 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
     
     setIsSavingNotes(true);
     try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ admin_notes: adminNotes })
-        .eq('id', booking.id);
-
-      if (error) {
-        console.error('Failed to save admin notes:', error);
-        toast.error('Error saving notes');
-      } else {
-        toast.success('Admin notes updated successfully');
-        // Update the booking object to reflect the change
-        booking.admin_notes = adminNotes;
-      }
+      await adminUpdateBookingNotes(booking.id, adminNotes);
+      toast.success('Admin notes updated successfully');
+      booking.admin_notes = adminNotes;
     } catch (err) {
       console.error('Error saving admin notes:', err);
       toast.error('Error saving notes');

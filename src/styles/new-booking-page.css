@@ -311,6 +311,11 @@
   gap: 1.25rem;
 }
 
+.booking-route-shell .booking-package-option:focus-visible {
+  outline: 3px solid var(--hall-olive);
+  outline-offset: 3px;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr;

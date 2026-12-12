@@ -19,6 +19,7 @@ const routeMap: Record<string, { title: string; id: string }> = {
   '/admin/requests': { title: 'Access Requests', id: 'requests' },
   '/admin/bookings': { title: 'Bookings & Events', id: 'bookings' },
   '/admin/analytics': { title: 'Analytics & Insights', id: 'analytics' },
+  '/admin/website-stats': { title: 'Website Statistics', id: 'website-stats' },
   '/admin/partners': { title: 'Partner Network', id: 'partners' },
   '/admin/activity': { title: 'Activity & Audit', id: 'activity' },
   '/admin/tasks': { title: 'Team Tasks', id: 'tasks' },

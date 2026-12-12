@@ -20,13 +20,13 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
     mobile: '',
     email: '',
     guest_count: '',
-    event_type: 'wedding',
+    event_type: 'normal',
     package_id: '',
     special_requests: '',
     additional_notes: '',
     time_slot: 'full_day',
-    start_time: '',
-    end_time: '',
+    start_time: '10:00',
+    end_time: '15:00',
   });
 
   const timeSlots = [
@@ -34,40 +34,59 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
     { value: 'evening', label: 'Evening (14:00 - 18:00)' },
     { value: 'night', label: 'Night (18:00 - 22:00)' },
     { value: 'full_day', label: 'Full Day (10:00 - 18:00)' },
-    { value: 'short_duration', label: 'Short Duration (Custom Times)' },
+    { value: 'short_duration', label: 'Short Duration (4–5 hours)' },
   ];
 
   const eventTypes = [
-    { value: 'wedding', label: 'Wedding' },
     { value: 'birthday', label: 'Birthday' },
-    { value: 'conference', label: 'Conference' },
-    { value: 'corporate', label: 'Corporate Event' },
-    { value: 'other', label: 'Other' },
+    { value: 'meeting_conference', label: 'Meeting / Conference' },
+    { value: 'get_together', label: 'Get Together' },
+    { value: 'awareness_class', label: 'Awareness Class' },
+    { value: 'normal', label: 'Other Event' },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.full_name || !formData.mobile) {
-      toast.error('Please fill in required fields (Name and Mobile)');
+    const fullName = formData.full_name.trim();
+    const mobile = formData.mobile.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    const email = formData.email.trim();
+    const guestCount = Number(formData.guest_count);
+    if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName)) {
+      toast.error('Enter a name from 2 to 100 characters that includes a letter');
+      return;
+    }
+    if (!/^\d{10}$/.test(mobile)) {
+      toast.error('Enter a valid 10-digit mobile number');
+      return;
+    }
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(email))) {
+      toast.error('Enter a valid email address or leave it blank');
+      return;
+    }
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 1500) {
+      toast.error('Guest count must be a whole number from 1 to 1,500');
+      return;
+    }
+    if (formData.special_requests.length > 1000 || formData.additional_notes.length > 1000) {
+      toast.error('Notes must be 1,000 characters or fewer');
       return;
     }
 
     try {
       const payload: any = {
-        full_name: formData.full_name,
-        mobile: formData.mobile,
-        email: formData.email || undefined,
-        event_date: preselectedDate,
+        full_name: fullName,
+        mobile,
+        email: email || undefined,
+        booking_date: preselectedDate,
         event_type: formData.event_type,
         time_slot: formData.time_slot,
         start_time: formData.time_slot === 'short_duration' ? formData.start_time : undefined,
         end_time: formData.time_slot === 'short_duration' ? formData.end_time : undefined,
-        guest_count: formData.guest_count ? parseInt(formData.guest_count) : undefined,
+        guest_count: guestCount,
         package_id: formData.package_id || undefined,
         special_requests: formData.special_requests || undefined,
         additional_notes: formData.additional_notes || undefined,
-        status: 'confirmed',
       };
 
       await createBookingMutation.mutateAsync(payload);
@@ -130,6 +149,7 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
                 className="admin-input w-full"
                 value={formData.full_name}
                 onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                maxLength={100}
                 required
               />
             </div>
@@ -142,6 +162,8 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
                 className="admin-input w-full"
                 value={formData.mobile}
                 onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                inputMode="numeric"
+                maxLength={16}
                 required
               />
             </div>
@@ -154,6 +176,7 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
                 className="admin-input w-full"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                maxLength={254}
               />
             </div>
             <div>
@@ -163,7 +186,10 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
                 className="admin-input w-full"
                 value={formData.guest_count}
                 onChange={(e) => setFormData({ ...formData, guest_count: e.target.value })}
-                min="0"
+                min="1"
+                max="1500"
+                step="1"
+                required
               />
             </div>
           </div>
@@ -259,6 +285,7 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
               value={formData.special_requests}
               onChange={(e) => setFormData({ ...formData, special_requests: e.target.value })}
               rows={2}
+              maxLength={1000}
             />
           </div>
           <div>
@@ -268,6 +295,7 @@ export function AdminManualBookingModal({ isOpen, onClose, preselectedDate }: Ad
               value={formData.additional_notes}
               onChange={(e) => setFormData({ ...formData, additional_notes: e.target.value })}
               rows={2}
+              maxLength={1000}
             />
           </div>
         </div>

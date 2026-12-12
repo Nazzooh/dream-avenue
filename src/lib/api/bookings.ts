@@ -104,9 +104,13 @@ export async function rpcAdminUpdateBooking(payload: AdminUpdatePayload) {
  * Only 2 parameters: booking ID and admin ID
  */
 export async function rpcAdminConfirmBooking(p_booking_id: string, p_admin_id: string) {
-  const { data, error } = await supabase.rpc('admin_confirm_booking', {
+  void p_admin_id;
+  const { data, error } = await supabase.rpc('admin_transition_booking', {
     p_booking_id,
-    p_admin_id,
+    p_to_status: 'confirmed',
+    p_note: null,
+    p_appointment_at: null,
+    p_contact_outcome: null,
   });
   return { data, error };
 }
@@ -115,10 +119,15 @@ export async function rpcAdminConfirmBooking(p_booking_id: string, p_admin_id: s
  * RPC wrapper for admin_cancel_booking
  * Only 2 parameters: booking ID and admin ID
  */
-export async function rpcAdminCancelBooking(p_booking_id: string, p_admin_id: string) {
-  const { data, error } = await supabase.rpc('admin_cancel_booking', {
+export async function rpcAdminCancelBooking(p_booking_id: string, p_admin_id: string, reason: string) {
+  void p_admin_id;
+  if (!reason.trim()) throw new Error('A cancellation reason is required');
+  const { data, error } = await supabase.rpc('admin_transition_booking', {
     p_booking_id,
-    p_admin_id,
+    p_to_status: 'cancelled',
+    p_note: reason.trim(),
+    p_appointment_at: null,
+    p_contact_outcome: null,
   });
   return { data, error };
 }

@@ -1,5 +1,7 @@
 // src/api/admin/calendar.ts — Admin Calendar API operations
 import { supabase } from "@/utils/supabase/client";
+import { normalizeBookingMobile, normalizeTimes, validateManualBookingInput } from "@/lib/bookingRules";
+import { getBookingRequestToken, releaseBookingRequestToken } from "@/lib/bookingRequestToken";
 
 export interface BlockDatePayload {
   date: string;
@@ -16,11 +18,16 @@ export interface ManualBookingPayload {
   package_id?: string;
   special_requests?: string;
   additional_notes?: string;
-  time_slot: string;
-  start_time?: string; // Only for short_duration
-  end_time?: string; // Only for short_duration
+  cooking_gas_qty?: number;
+  garbage_bags?: number;
+  plates_small?: number;
+  plates_large?: number;
+  admin_price_adjustment?: number;
+  request_token?: string;
+  time_slot: 'morning' | 'evening' | 'night' | 'full_day' | 'short_duration';
+  start_time?: string; // Used for custom short-duration times
+  end_time?: string; // Used for custom short-duration times
   booking_date: string;
-  status: string;
 }
 
 /**
@@ -43,14 +50,14 @@ export const blockDate = async (payload: BlockDatePayload) => {
 
   if (error) throw new Error(error.message);
 
-  // Log action in booking_actions
+  // The database records the signed-in actor; a client-supplied admin ID is not trusted.
   if (data) {
-    await supabase.from("booking_actions").insert([{
-      booking_id: null,
-      admin_id: payload.admin_id,
-      action: "block_date",
-      notes: `Blocked date: ${payload.date}. Reason: ${payload.reason || "No reason provided"}`,
-    }]);
+    const { error: auditError } = await supabase.rpc("admin_log_calendar_action", {
+      p_action: "block_date",
+      p_date: payload.date,
+      p_reason: payload.reason || null,
+    });
+    if (auditError) throw auditError;
   }
 
   return data;
@@ -84,13 +91,14 @@ export const unblockDate = async (date: string, admin_id: string) => {
 
   if (deleteError) throw new Error(deleteError.message);
 
-  // Log action
-  await supabase.from("booking_actions").insert([{
-    booking_id: null,
-    admin_id: admin_id,
-    action: "unblock_date",
-    notes: `Unblocked date: ${date}`,
-  }]);
+  // The database records the signed-in actor; a client-supplied admin ID is not trusted.
+  void admin_id;
+  const { error: auditError } = await supabase.rpc("admin_log_calendar_action", {
+    p_action: "unblock_date",
+    p_date: date,
+    p_reason: null,
+  });
+  if (auditError) throw auditError;
 
   return { success: true };
 };
@@ -100,47 +108,54 @@ export const unblockDate = async (date: string, admin_id: string) => {
  * POST /api/admin/bookings/manual_create
  */
 export const createManualBooking = async (payload: ManualBookingPayload) => {
-  // Build the booking payload
-  const bookingData: any = {
-    full_name: payload.full_name,
-    mobile: payload.mobile,
-    email: payload.email || null,
-    guest_count: payload.guest_count || 0,
-    event_type: payload.event_type || "other",
-    package_id: payload.package_id || null,
-    special_requests: payload.special_requests || null,
-    additional_notes: payload.additional_notes || null,
-    booking_date: payload.booking_date,
-    status: payload.status || "confirmed", // Admin bookings are auto-confirmed
+  const timeSlot = typeof payload.time_slot === 'string' ? payload.time_slot : '';
+  const defaultWindow = normalizeTimes(timeSlot);
+  const startTime = timeSlot === 'short_duration' ? payload.start_time : defaultWindow.start;
+  const endTime = timeSlot === 'short_duration' ? payload.end_time : defaultWindow.end;
+  const mobile = normalizeBookingMobile(payload.mobile);
+  const guestCount = Number(payload.guest_count);
+  const normalized = {
+    ...payload,
+    full_name: typeof payload.full_name === 'string' ? payload.full_name.trim() : '',
+    mobile,
+    email: typeof payload.email === 'string' ? payload.email.trim() || null : payload.email,
+    time_slot: timeSlot,
+    guest_count: guestCount,
+    event_type: payload.event_type || 'normal',
+    start_time: startTime,
+    end_time: endTime,
+    special_requests: typeof payload.special_requests === 'string' ? payload.special_requests.trim() || null : payload.special_requests,
+    additional_notes: typeof payload.additional_notes === 'string' ? payload.additional_notes.trim() || null : payload.additional_notes,
   };
-
-  // Handle time slot conversion
-  if (payload.time_slot === "short_duration") {
-    // For short duration, use custom times or defaults
-    bookingData.start_time = payload.start_time || "10:00";
-    bookingData.end_time = payload.end_time || "14:00";
-  } else if (payload.time_slot === "morning") {
-    bookingData.start_time = "10:00";
-    bookingData.end_time = "14:00";
-  } else if (payload.time_slot === "evening") {
-    bookingData.start_time = "14:00";
-    bookingData.end_time = "18:00";
-  } else if (payload.time_slot === "night") {
-    bookingData.start_time = "18:00";
-    bookingData.end_time = "22:00";
-  } else if (payload.time_slot === "full_day") {
-    bookingData.start_time = "10:00";
-    bookingData.end_time = "18:00";
+  const validationError = validateManualBookingInput(normalized);
+  if (validationError) throw new Error(validationError);
+  const fingerprint = JSON.stringify(normalized);
+  const requestToken = getBookingRequestToken(`admin:${fingerprint}`, payload.request_token);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestToken)) {
+    throw new Error('Booking request token is invalid. Please retry the request.');
   }
 
-  // Insert booking - backend will handle pricing calculation
-  const { data, error } = await supabase
-    .from("bookings")
-    .insert([bookingData])
-    .select()
-    .single();
-
-  if (error) throw new Error(error.message);
-
+  const { data, error } = await supabase.rpc('admin_create_manual_booking', {
+    p_booking_date: payload.booking_date,
+    p_full_name: normalized.full_name,
+    p_mobile: mobile,
+    p_email: normalized.email,
+    p_event_type: normalized.event_type,
+    p_guest_count: guestCount,
+    p_package_id: payload.package_id || null,
+    p_time_slot: payload.time_slot,
+    p_start_time: startTime,
+    p_end_time: endTime,
+    p_special_requests: normalized.special_requests,
+    p_additional_notes: normalized.additional_notes,
+    p_cooking_gas_qty: payload.cooking_gas_qty ?? 0,
+    p_garbage_bags: payload.garbage_bags ?? 0,
+    p_plates_small: payload.plates_small ?? 0,
+    p_plates_large: payload.plates_large ?? 0,
+    p_admin_price_adjustment: payload.admin_price_adjustment ?? 0,
+    p_request_token: requestToken,
+  });
+  if (error) throw error;
+  releaseBookingRequestToken(`admin:${fingerprint}`);
   return data;
 };

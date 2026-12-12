@@ -1,149 +1,73 @@
-import { motion } from 'motion/react';
-import { Calendar, Users, Award } from 'lucide-react';
-import { useLatestAnalytics } from '@/hooks/useAnalyticsAppendOnly';
-import { SatisfactionRateCard } from './SatisfactionRateCard';
-import { usePublicPreferences } from '@/context/PublicPreferences';
-import { RollingNumber } from './motion/RollingNumber';
+import { Building2, CalendarDays, Heart, UsersRound } from "lucide-react";
+import { useLatestPublicAnalytics } from "@/hooks/useAnalyticsAppendOnly";
+import { defaultPublicStatsCopy } from "@/schemas/analyticsSummary";
+
+const number = (value: number | null, suffix = "", showSuffixAtZero = false) => {
+  if (value === null) return "—";
+  const formatted = value.toLocaleString("en-IN");
+  return `${formatted}${suffix && (value > 0 || showSuffixAtZero) ? suffix : ""}`;
+};
 
 export function Stats() {
-  const { motionEnabled, desktopMotionAllowed } = usePublicPreferences();
-  const revealCards = motionEnabled && desktopMotionAllowed;
-  const { data: latestAnalytics } = useLatestAnalytics();
+  const { data: summary } = useLatestPublicAnalytics();
 
   const metrics = [
     {
-      icon: Calendar,
-      value: latestAnalytics?.events_hosted || 250,
-      suffix: '+',
-      label: 'Celebrations Hosted',
-      subtext: 'Weddings, receptions & galas',
-      color: '#537517',
+      key: "events",
+      icon: CalendarDays,
+      value: summary ? number(summary.events_hosted, "+") : "—",
+      label: summary?.events_hosted_label ?? defaultPublicStatsCopy.events_hosted_label,
+      note: summary?.events_hosted_note ?? defaultPublicStatsCopy.events_hosted_note,
     },
     {
-      icon: Users,
-      value: latestAnalytics?.guests_served || 15000,
-      suffix: '+',
-      label: 'Guests Welcomed',
-      subtext: 'Across all private events',
-      color: '#B88B52',
+      key: "guests",
+      icon: UsersRound,
+      value: summary ? number(summary.guests_served, "+") : "—",
+      label: summary?.guests_served_label ?? defaultPublicStatsCopy.guests_served_label,
+      note: summary?.guests_served_note ?? defaultPublicStatsCopy.guests_served_note,
     },
     {
-      icon: Award,
-      value: '800 – 1,000+',
-      suffix: '',
-      label: 'Avenue Capacity',
-      subtext: 'Main hall 150+ seated',
-      color: '#537517',
+      key: "satisfaction",
+      icon: Heart,
+      value: summary ? number(summary.client_satisfaction, "%", true) : "—",
+      label: summary?.client_satisfaction_label ?? defaultPublicStatsCopy.client_satisfaction_label,
+      note: summary?.client_satisfaction_note ?? defaultPublicStatsCopy.client_satisfaction_note,
     },
+    ...(summary?.capacity_value?.trim() && summary?.capacity_note?.trim()
+      ? [{
+          key: "capacity",
+          icon: Building2,
+          value: summary.capacity_value.trim(),
+          label: summary.capacity_label ?? defaultPublicStatsCopy.capacity_label,
+          note: summary.capacity_note.trim(),
+        }]
+      : []),
   ];
 
   return (
-    <section className="public-content-section"
-      style={{
-        background: '#FAF8F5',
-        padding: '72px 24px',
-        borderBottom: '1px solid #E8E3DA',
-        position: 'relative',
-      }}
-    >
-      <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
-        {/* Editorial Subtitle */}
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <div 
-            style={{
-              display: 'inline-block',
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              letterSpacing: '2px',
-              textTransform: 'uppercase',
-              color: '#537517',
-              marginBottom: '10px',
-            }}
-          >
-            A Track Record of Joy
+    <section className="public-content-section public-stats-section" aria-labelledby="public-stats-title">
+      <div className="public-stats-shell">
+        <header className="public-stats-intro">
+          <div>
+            <p className="public-stats-kicker">A track record of joy</p>
+            <h2 id="public-stats-title">Celebrations in Perspective</h2>
           </div>
-          <h2 
-            style={{
-              fontFamily: "'Playfair Display', Georgia, serif",
-              fontSize: 'clamp(1.75rem, 3.5vw, 2.5rem)',
-              color: '#1B221B',
-              margin: '0 0 12px 0',
-              fontWeight: 700,
-            }}
-          >
-            Celebrations in Perspective
-          </h2>
-          <p style={{ color: '#737E72', fontSize: '1rem', maxWidth: '600px', margin: '0 auto', lineHeight: 1.6 }}>
+          <p className="public-stats-description">
             Every gathering at Dream Avenue Event Hall is curated with precision, elegance, and warm Malabar hospitality.
           </p>
-        </div>
+        </header>
 
-        {/* Stats Grid */}
-        <div className="mobile-card-rail mobile-card-rail--metrics"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '24px',
-          }}
-        >
-          {metrics.map((item, idx) => (
-            <motion.div className="mobile-rail-card"
-              key={idx}
-              initial={revealCards ? { opacity: 0, y: 20 } : false}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-              style={{
-                background: '#FFFFFF',
-                borderRadius: '16px',
-                padding: '32px 24px',
-                border: '1px solid #E8E3DA',
-                boxShadow: '0 4px 16px rgba(27, 34, 27, 0.04)',
-                textAlign: 'center',
-                transition: 'all 0.25s ease',
-              }}
-              whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(27, 34, 27, 0.08)', borderColor: '#DFCAAB' }}
-            >
-              <div 
-                style={{
-                  width: '52px',
-                  height: '52px',
-                  borderRadius: '50%',
-                  background: 'rgba(237, 246, 222, 0.7)',
-                  color: item.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 18px auto',
-                }}
-              >
-                <item.icon size={26} />
+        <div className="public-stats-grid" aria-label="Dream Avenue venue statistics">
+          {metrics.map(({ key, icon: Icon, value, label, note }) => (
+            <article className={`public-stat public-stat-${key}`} key={key}>
+              <div className="public-stat-heading">
+                <Icon size={19} aria-hidden="true" />
+                <h3>{label}</h3>
               </div>
-              <div 
-                style={{
-                  fontFamily: "'Playfair Display', Georgia, serif",
-                  fontSize: 'clamp(2.2rem, 3vw, 2.75rem)',
-                  fontWeight: 700,
-                  color: item.color,
-                  lineHeight: 1.1,
-                  marginBottom: '8px',
-                }}
-              >
-                {typeof item.value === 'number'
-                  ? <><RollingNumber value={item.value} />{item.suffix}</>
-                  : item.value}
-              </div>
-              <div style={{ fontWeight: 600, fontSize: '1.0625rem', color: '#1B221B', marginBottom: '4px' }}>
-                {item.label}
-              </div>
-              <div style={{ fontSize: '0.875rem', color: '#737E72' }}>
-                {item.subtext}
-              </div>
-            </motion.div>
+              <p className="public-stat-value" aria-label={`${label}: ${value}`}>{value}</p>
+              <p className="public-stat-note">{note}</p>
+            </article>
           ))}
-
-          {/* Satisfaction card */}
-          <div className="mobile-rail-card"><SatisfactionRateCard value={latestAnalytics?.client_satisfaction || 98} delay={0.3} /></div>
         </div>
       </div>
     </section>

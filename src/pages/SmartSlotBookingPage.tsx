@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Calendar as CalendarIcon, 
@@ -25,6 +25,8 @@ import { SlotSelectorGrid, SLOT_OPTIONS, SHORT_DURATION_SLOT } from '../componen
 import { usePackages } from '@/hooks/usePackages';
 import { toast } from 'sonner';
 import { createBooking, normalizeTimes } from '@/api/createBooking';
+import { validateBookingInput } from '@/lib/bookingRules';
+import { useBookingTermsVersion } from '@/hooks/useBookingTermsVersion';
 import { CONTACT_INFO } from '@/constants/contact';
 import { usePublicPreferences } from '@/context/PublicPreferences';
 import { RollingNumber } from '@/components/motion/RollingNumber';
@@ -68,7 +70,30 @@ export default function SmartSlotBookingPage() {
   const [email, setEmail] = useState<string>('');
   const [termsAccepted, setTermsAccepted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const { version: termsVersion, loading: termsVersionLoading } = useBookingTermsVersion();
+  const requestTokenRef = useRef<{ fingerprint: string; token: string } | null>(null);
   const [isFolioOpen, setIsFolioOpen] = useState(false);
+
+  const handlePackageOptionKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+      ? 1
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        ? -1
+        : 0;
+    if (!direction) return;
+
+    const group = event.currentTarget.closest('[role="radiogroup"]');
+    const options = group
+      ? Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+      : [];
+    if (!options.length) return;
+
+    event.preventDefault();
+    const currentIndex = options.indexOf(event.currentTarget);
+    const nextIndex = (currentIndex + direction + options.length) % options.length;
+    options[nextIndex].focus();
+    options[nextIndex].click();
+  };
 
   // Completed booking pass state
   const [bookingConfirmation, setBookingConfirmation] = useState<{
@@ -87,7 +112,13 @@ export default function SmartSlotBookingPage() {
   } | null>(null);
 
   // Packages list
-  const { data: packages = [] } = usePackages();
+  const { data: packages = [], isSuccess: packagesLoaded } = usePackages();
+
+  useEffect(() => {
+    if (packagesLoaded && selectedPackageId && !packages.some((pkg) => pkg.id === selectedPackageId)) {
+      setSelectedPackageId(null);
+    }
+  }, [packages, packagesLoaded, selectedPackageId]);
 
   const selectedPackage = useMemo(() => {
     if (!selectedPackageId) return null;
@@ -152,43 +183,45 @@ export default function SmartSlotBookingPage() {
 ﻿  // Submit Booking
   const handleConfirmReservation = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!selectedDate) {
-      toast.error('Please select an event date');
-      moveToStep(1);
-      return;
-    }
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      toast.error('Please enter your full name');
-      return;
-    }
-    if (!mobile || mobile.length !== 10) {
-      toast.error('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    if (!termsAccepted) {
-      toast.error('Please accept the venue policies & terms');
+    if (termsVersionLoading || !termsVersion) {
+      toast.error('Current venue terms could not be verified. Please refresh and try again.');
       return;
     }
 
-    setIsSubmitting(true);
-
-    try {
-      const { start, end } = normalizeTimes(selectedSlot);
-      const combinedNotes = `Event: ${eventType} | Slot: ${activeSlotMeta.label} (${activeSlotMeta.time}) | Package: ${priceLedger.label}`;
-
-      const newBooking = await createBooking({
+    const { start, end } = normalizeTimes(selectedSlot);
+    const combinedNotes = `Event: ${eventType} | Slot: ${activeSlotMeta.label} (${activeSlotMeta.time}) | Package: ${priceLedger.label}`;
+    const bookingPayload = {
         full_name: fullName.trim(),
         mobile: mobile.trim(),
         booking_date: selectedDate,
         start_time: start,
         end_time: end,
-        guest_count: parseInt(guestCount) || 300,
+        guest_count: Number(guestCount),
         package_id: selectedPackageId,
-        special_requests: specialRequests ? `${combinedNotes}\nRequests: ${specialRequests}` : combinedNotes,
+        special_requests: specialRequests.trim() || null,
         email: email.trim() || null,
-        additional_notes: `Floor Cleaning Included (₹3,000) | Est Total: ₹${priceLedger.total.toLocaleString('en-IN')}`,
+        additional_notes: `${combinedNotes} | Floor Cleaning Included (₹3,000) | Est Total: ₹${priceLedger.total.toLocaleString('en-IN')}`,
         user_id: null,
+        terms_accepted: termsAccepted,
+        terms_version: termsVersion,
+      };
+    const validationError = validateBookingInput(bookingPayload);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    const fingerprint = JSON.stringify(bookingPayload);
+    if (!requestTokenRef.current || requestTokenRef.current.fingerprint !== fingerprint) {
+      requestTokenRef.current = { fingerprint, token: crypto.randomUUID() };
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const newBooking = await createBooking({
+        ...bookingPayload,
+        request_token: requestTokenRef.current.token,
       });
 
       const refId = `DA-${new Date().getFullYear()}-${String(newBooking?.id || Math.floor(1000 + Math.random() * 9000)).slice(-4).toUpperCase()}`;
@@ -207,6 +240,7 @@ export default function SmartSlotBookingPage() {
         fullName: fullName.trim(),
         mobile: mobile.trim(),
       });
+      requestTokenRef.current = null;
 
       moveToStep(5);
       toast.success('Reservation request submitted successfully!');
@@ -433,10 +467,16 @@ export default function SmartSlotBookingPage() {
                       </p>
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
+                    <div role="radiogroup" aria-label="Venue package" style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '32px' }}>
                       {/* Standard Hall Option */}
-                      <div
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={selectedPackageId === null}
+                        tabIndex={selectedPackageId === null ? 0 : -1}
+                        className="booking-package-option"
                         onClick={() => setSelectedPackageId(null)}
+                        onKeyDown={handlePackageOptionKeyDown}
                         style={{
                           background: selectedPackageId === null ? '#EDF6DE' : '#FFFFFF',
                           border: selectedPackageId === null ? '2px solid #537517' : '1px solid #E8E3DA',
@@ -448,6 +488,10 @@ export default function SmartSlotBookingPage() {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: '16px',
+                          width: '100%',
+                          color: 'inherit',
+                          font: 'inherit',
+                          textAlign: 'left',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -484,15 +528,21 @@ export default function SmartSlotBookingPage() {
                             Base Hall Rate
                           </div>
                         </div>
-                      </div>
+                      </button>
 
                       {/* Dynamic Packages */}
                       {packages.map((pkg) => {
                         const isSelected = selectedPackageId === pkg.id;
                         return (
-                          <div
+                          <button
                             key={pkg.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            tabIndex={isSelected ? 0 : -1}
+                            className="booking-package-option"
                             onClick={() => { if (pkg.id) setSelectedPackageId(pkg.id); }}
+                            onKeyDown={handlePackageOptionKeyDown}
                             style={{
                               background: isSelected ? '#EDF6DE' : '#FFFFFF',
                               border: isSelected ? '2px solid #537517' : '1px solid #E8E3DA',
@@ -500,6 +550,10 @@ export default function SmartSlotBookingPage() {
                               padding: '24px',
                               cursor: 'pointer',
                               transition: 'all 0.2s ease',
+                              width: '100%',
+                              color: 'inherit',
+                              font: 'inherit',
+                              textAlign: 'left',
                             }}
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -550,7 +604,7 @@ export default function SmartSlotBookingPage() {
                                 ))}
                               </div>
                             )}
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -633,10 +687,11 @@ export default function SmartSlotBookingPage() {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '24px' }}>
                         {/* Event Type */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                          <label htmlFor="booking-event-type" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                             Event Type
                           </label>
                           <select
+                            id="booking-event-type"
                             value={eventType}
                             onChange={(e) => setEventType(e.target.value)}
                             style={{
@@ -661,13 +716,15 @@ export default function SmartSlotBookingPage() {
 
                         {/* Guest Count */}
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                          <label htmlFor="booking-guest-count" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                             Estimated Guest Count
                           </label>
                           <input
+                            id="booking-guest-count"
                             type="number"
                             min="1"
                             max="1500"
+                            step="1"
                             value={guestCount}
                             onChange={(e) => setGuestCount(e.target.value)}
                             style={{
@@ -686,11 +743,13 @@ export default function SmartSlotBookingPage() {
 
                       {/* Special Requests */}
                       <div style={{ marginBottom: '24px' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                        <label htmlFor="booking-special-requests" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                           Special Notes or Requests <span style={{ color: '#737E72', fontWeight: 400 }}>(Optional)</span>
                         </label>
                         <textarea
+                          id="booking-special-requests"
                           rows={3}
+                          maxLength={1000}
                           value={specialRequests}
                           onChange={(e) => setSpecialRequests(e.target.value)}
                           placeholder="e.g. Preferred caterer, stage setup timings, or valet requirements..."
@@ -790,6 +849,15 @@ export default function SmartSlotBookingPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          const guests = Number(guestCount);
+                          if (!Number.isInteger(guests) || guests < 1 || guests > 1500) {
+                            toast.error('Guest count must be a whole number from 1 to 1,500');
+                            return;
+                          }
+                          if (specialRequests.length > 1000) {
+                            toast.error('Special requests must be 1,000 characters or fewer');
+                            return;
+                          }
                           moveToStep(4);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
@@ -848,11 +916,13 @@ export default function SmartSlotBookingPage() {
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '20px' }}>
                           {/* Full Name */}
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                            <label htmlFor="booking-full-name" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                               Full Name *
                             </label>
                             <div style={{ position: 'relative' }}>
                               <input
+                              id="booking-full-name"
+                              maxLength={100}
                                 type="text"
                                 required
                                 placeholder="Your full name"
@@ -875,17 +945,19 @@ export default function SmartSlotBookingPage() {
 
                           {/* Mobile */}
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                            <label htmlFor="booking-mobile" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                               Mobile Number (10 digits) *
                             </label>
                             <div style={{ position: 'relative' }}>
                               <input
+                                id="booking-mobile"
                                 type="tel"
+                                inputMode="numeric"
+                                maxLength={10}
                                 required
                                 placeholder="9876543210"
                                 value={mobile}
                                 onChange={handleMobileChange}
-                                maxLength={10}
                                 style={{
                                   width: '100%',
                                   padding: '12px 14px 12px 40px',
@@ -904,12 +976,14 @@ export default function SmartSlotBookingPage() {
 
                         {/* Email */}
                         <div style={{ marginBottom: '24px' }}>
-                          <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
+                          <label htmlFor="booking-email" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#1B221B', marginBottom: '8px' }}>
                             Email Address <span style={{ color: '#737E72', fontWeight: 400 }}>(Optional for receipt)</span>
                           </label>
                           <div style={{ position: 'relative' }}>
                             <input
+                              id="booking-email"
                               type="email"
+                              maxLength={254}
                               placeholder="you@domain.com"
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}

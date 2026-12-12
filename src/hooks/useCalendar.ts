@@ -115,7 +115,7 @@ export function useCreateManualBooking() {
 
   return useMutation({
     mutationFn: async (payload: ManualBookingPayload) => {
-      log.info("[useCreateManualBooking] Creating manual booking", payload);
+      log.info("[useCreateManualBooking] Creating manual booking", { booking_date: payload.booking_date, time_slot: payload.time_slot });
       return await createManualBooking(payload);
     },
     onSuccess: (data, variables) => {

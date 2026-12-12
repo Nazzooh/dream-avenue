@@ -8,14 +8,15 @@ export type AdminPermission =
   | 'referrals'
   | 'tasks'
   | 'analytics'
+  | 'public_stats'
   | 'finance'
   | 'audit'
   | 'access'
   | 'publish'
   | 'destructive';
 
-const managerPermissions: AdminPermission[] = ['operations', 'content', 'partners', 'referrals', 'tasks', 'analytics', 'finance'];
-const coordinatorPermissions: AdminPermission[] = ['operations', 'partners', 'referrals', 'tasks'];
+const managerPermissions: AdminPermission[] = ['operations', 'content', 'partners', 'referrals', 'tasks', 'analytics', 'public_stats', 'finance'];
+const coordinatorPermissions: AdminPermission[] = ['operations', 'partners', 'referrals', 'tasks', 'public_stats'];
 
 export function isAdminRole(role: unknown): role is AdminRole {
   return typeof role === 'string' && (adminRoles as readonly string[]).includes(role);
