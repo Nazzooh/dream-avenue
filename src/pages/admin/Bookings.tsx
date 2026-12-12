@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 import {
   CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Clock3,
   Download, Inbox, RefreshCw, Search, UsersRound, X,
@@ -88,7 +89,7 @@ export function AdminBookings() {
       setIsViewModalOpen(false);
       setSelectedBooking(null);
       refresh();
-      toast.success(`Booking moved to ${status.replaceAll('_', ' ')}`);
+      toast.success(`Booking moved to ${status.replace(/_/g, ' ')}`);
     } catch (error: any) {
       toast.error(error?.message || 'Unable to update this booking');
     }
@@ -180,8 +181,11 @@ export function AdminBookings() {
             {statusFilters.map((filter) => (
               <button key={filter.value} type="button" aria-pressed={statusFilter === filter.value}
                 className={statusFilter === filter.value ? 'is-active' : ''}
+                style={{ position: 'relative', isolation: 'isolate' }}
                 onClick={() => { setStatusFilter(filter.value); setPage(1); }}>
-                {filter.label}<span>{stats[filter.count]}</span>
+                {statusFilter === filter.value && <motion.span layoutId="bookings-status-pill" aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: 10, background: '#ebf5d8', boxShadow: '0 2px 6px rgba(40,50,30,.08)' }} transition={SPRINGS.snappy} />}
+                <span style={{ position: 'relative', zIndex: 1, background: 'transparent' }}>{filter.label}</span>
+                <span style={{ position: 'relative', zIndex: 1 }}>{stats[filter.count]}</span>
               </button>
             ))}
           </div>

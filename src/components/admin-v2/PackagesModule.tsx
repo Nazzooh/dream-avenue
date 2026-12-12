@@ -1,4 +1,5 @@
 import { FormEvent, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { toast } from 'sonner';
 import { ArrowUpDown, Check, Edit3, IndianRupee, ListPlus, Loader2, PackageOpen, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAllPackages, useCreatePackage, useDeletePackage, useUpdatePackage } from '@/hooks/usePackages';
@@ -13,6 +14,7 @@ import { PackageReorderModal } from './PackageReorderModal';
 import { AdminActionButton } from './AdminActionButton';
 import { AdminSelect } from './AdminSelect';
 import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 const priceFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
@@ -36,14 +38,15 @@ export default function PackagesModule() {
   const createMutation = useCreatePackage();
   const updateMutation = useUpdatePackage();
   const deleteMutation = useDeletePackage();
-  const { schedule: scheduleDelete } = useDelayedUndoDelete();
+  const { schedule: scheduleDelete, pendingKeys } = useDelayedUndoDelete();
 
   const visiblePackages = useMemo(() => packages.filter((pkg) => {
+    if (pendingKeys.includes(`package:${pkg.id}`)) return false;
     const content = `${pkg.name} ${pkg.description || ''} ${(pkg.features || []).join(' ')}`.toLowerCase();
     const matchingSearch = content.includes(search.trim().toLowerCase());
     const matchingVisibility = visibility === 'all' || (visibility === 'active' ? pkg.is_active : !pkg.is_active);
     return matchingSearch && matchingVisibility;
-  }), [packages, search, visibility]);
+  }), [packages, pendingKeys, search, visibility]);
 
   const closeEditor = () => {
     setIsEditorOpen(false);
@@ -99,7 +102,8 @@ export default function PackagesModule() {
 
   const updateFeature = (index: number, value: string) => setFeatures((current) => current.map((feature, position) => position === index ? value : feature));
 
-  const liveCount = packages.filter((pkg) => pkg.is_active).length;
+  const displayedPackages = packages.filter((pkg) => !pendingKeys.includes(`package:${pkg.id}`));
+  const liveCount = displayedPackages.filter((pkg) => pkg.is_active).length;
   const hasFilters = search.trim() || visibility !== 'all';
 
   return (
@@ -117,9 +121,9 @@ export default function PackagesModule() {
       </header>
 
       <div className="da-catalogue-summary" aria-label="Packages summary">
-        <span><strong>{packages.length}</strong> total offers</span>
+        <span><strong>{displayedPackages.length}</strong> total offers</span>
         <span><strong>{liveCount}</strong> live on the website</span>
-        <span><strong>{packages.length - liveCount}</strong> hidden drafts</span>
+        <span><strong>{displayedPackages.length - liveCount}</strong> hidden drafts</span>
       </div>
 
       <section className="da-catalogue-panel">
@@ -138,8 +142,17 @@ export default function PackagesModule() {
           <div className="da-catalogue-empty"><PackageOpen size={34} /><h2>No packages found</h2><p>{hasFilters ? 'Try changing the current search or visibility filter.' : 'Create your first offer to help clients understand your venue options.'}</p>{hasFilters ? <Button type="button" variant="outline" onClick={() => { setSearch(''); setVisibility('all'); }}>Clear filters</Button> : <Button type="button" onClick={() => openEditor()}><Plus size={16} /> Add package</Button>}</div>
         ) : (
           <div className="da-package-collection">
+            <AnimatePresence initial={false}>
             {visiblePackages.map((pkg) => (
-              <article className="da-package-card" key={pkg.id}>
+              <motion.article
+                className="da-package-card"
+                key={pkg.id}
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={SPRINGS.snappy}
+              >
                 <div className="da-package-image">
                   {pkg.image_url ? <img src={pkg.image_url} alt="" /> : <div className="da-image-placeholder"><PackageOpen size={29} /></div>}
                   <span className={pkg.is_active ? 'da-status-chip live' : 'da-status-chip'}>{pkg.is_active ? 'Live offer' : 'Hidden draft'}</span>
@@ -157,13 +170,14 @@ export default function PackagesModule() {
                     <button type="button" className="is-danger" onClick={() => removePackage(pkg)} aria-label={`Delete ${pkg.name}`}><Trash2 size={16} /></button>
                   </div>
                 </div>
-              </article>
+              </motion.article>
             ))}
+            </AnimatePresence>
           </div>
         )}
       </section>
 
-      <PackageReorderModal isOpen={isReorderOpen} onClose={() => setIsReorderOpen(false)} packages={packages} />
+      <PackageReorderModal isOpen={isReorderOpen} onClose={() => setIsReorderOpen(false)} packages={displayedPackages} />
       <Modal
         isOpen={isEditorOpen}
         onClose={closeEditor}

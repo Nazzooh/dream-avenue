@@ -5,6 +5,11 @@
   --spotlight-y: 50%;
 }
 
+.admin-btn:active:not(:disabled),
+.ui-button-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 .admin-build-metadata {
   display: grid;
   justify-items: center;
@@ -163,6 +168,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .admin-btn:active:not(:disabled),
+  .ui-button-tactile:active:not(:disabled) {
+    transform: none;
+  }
+
   .motion-spotlight-surface::before {
     transition: none;
   }

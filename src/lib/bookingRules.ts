@@ -51,6 +51,10 @@ export function normalizeBookingMobile(value: unknown): string {
   return digits;
 }
 
+export function isValidBookingMobile(value: unknown): boolean {
+  return /^[6-9]\d{9}$/.test(normalizeBookingMobile(value));
+}
+
 function validDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -89,8 +93,8 @@ export function validateBookingInput(
     return 'Enter a name between 2 and 100 characters that includes at least one letter.';
   }
 
-  if (!/^\d{10}$/.test(normalizeBookingMobile(input.mobile))) {
-    return 'Enter a valid 10-digit mobile number.';
+  if (!isValidBookingMobile(input.mobile)) {
+    return 'Enter a valid 10-digit Indian mobile number starting with 6–9.';
   }
 
   if (input.email != null && typeof input.email !== 'string') return 'Enter a valid email address or leave it blank.';

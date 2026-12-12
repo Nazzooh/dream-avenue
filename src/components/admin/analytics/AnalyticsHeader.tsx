@@ -1,6 +1,5 @@
 // src/components/admin/analytics/AnalyticsHeader.tsx
 import React from 'react';
-import { motion } from 'motion/react';
 import { Download, RefreshCw, Calendar, SlidersHorizontal, BarChart3 } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { 
@@ -62,7 +61,7 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
               <Calendar className="hidden h-4 w-4 text-slate-400 sm:block" aria-hidden="true" />
               <Select
                 value={dateFilter.preset}
-                onValueChange={(val) => onDateFilterChange(val as DateRangePreset)}
+                onValueChange={(val: string) => onDateFilterChange(val as DateRangePreset)}
               >
                <SelectTrigger className="h-10 w-[150px] border-slate-200 bg-white text-sm font-medium shadow-none hover:border-slate-400">
                   <SelectValue placeholder="Period" />
@@ -106,8 +105,8 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
 
       {/* Tabs Bar using shadcn Tabs */}
       <div className="flex items-center justify-between">
-        <Tabs value={activeTab} onValueChange={(val) => onTabChange(val as 'bi' | 'showcase')} className="w-full">
-           <TabsList className="h-10 rounded-lg border border-slate-200 bg-slate-100 p-1">
+        <Tabs value={activeTab} onValueChange={(val: string) => onTabChange(val as 'bi' | 'showcase')} className="w-full">
+           <TabsList layoutId="analytics-main-tabs" className="h-10 rounded-lg border border-slate-200 bg-slate-100 p-1">
             <TabsTrigger
               value="bi"
                className="gap-2 rounded-md px-4 py-2 text-sm font-semibold text-slate-500 transition-all data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"

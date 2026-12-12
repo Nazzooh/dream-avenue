@@ -13,8 +13,8 @@ const defaultFormat = (value: number) => Math.round(value).toLocaleString('en-IN
 export function RollingNumber({ value, format = defaultFormat, duration = 0.7, className }: RollingNumberProps) {
   const target = Number.isFinite(value) ? value : 0;
   const reducedMotion = useReducedMotion();
-  const motionValue = useMotionValue(target);
-  const [displayValue, setDisplayValue] = useState(target);
+  const motionValue = useMotionValue(0);
+  const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => motionValue.on('change', (next) => setDisplayValue(next)), [motionValue]);
 

@@ -1,10 +1,10 @@
 // src/components/admin/bookings/BookingsFilters.tsx
-import React from 'react';
 import { Search, X } from 'lucide-react';
 import { BookingStatus } from '@/schemas/bookings';
 import { Input } from '../../ui/input';
-import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
+import { motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 interface BookingsFiltersProps {
   searchQuery: string;
@@ -74,16 +74,18 @@ export function BookingsFilters({
                 onClick={() => onStatusFilterChange(filter.value)}
                 aria-pressed={isActive}
                 type="button"
-                className={`relative px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
+                style={{ isolation: 'isolate' }}
+                className={`relative isolate px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-sm'
+                    ? 'bg-transparent text-white shadow-none'
                     : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                 }`}
               >
-                <span>{filter.label}</span>
+                {isActive && <motion.span layoutId="booking-status-filter" aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: '0.75rem', background: '#0f172a', boxShadow: '0 1px 2px rgba(15,23,42,.16)' }} transition={SPRINGS.snappy} />}
+                <span style={{ position: 'relative', zIndex: 1 }}>{filter.label}</span>
                 {count !== null && count !== undefined && (
                   <span 
-                    className={`px-1.5 py-0.2 text-[10px] font-bold rounded-full transition-colors ${
+                    className={`relative z-10 px-1.5 py-0.2 text-[10px] font-bold rounded-full transition-colors ${
                       isActive 
                         ? 'bg-slate-700 text-[#B6F500]' 
                         : 'bg-slate-200 text-slate-600'
