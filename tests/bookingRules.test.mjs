@@ -5,6 +5,7 @@ import {
   bookingSlotsOverlap,
   isValidBookingMobile,
   normalizeBookingMobile,
+  parseQuotedTotal,
   normalizeTimes,
   validateBookingInput,
   validateManualBookingInput,
@@ -70,6 +71,15 @@ test('rejects malformed public package IDs before the booking RPC', () => {
   assert.equal(validateBookingInput({ ...valid, package_id: 'f5dd5a93-7e4e-475d-8b4e-1d5b4174a2c8' }, { now }), null);
   for (const package_id of [' ', 'not-a-uuid', 12, {}]) {
     assert.match(validateBookingInput({ ...valid, package_id }, { now }), /package/i);
+  }
+});
+
+test('confirmation quotes must be finite and non-negative, with zero allowed', () => {
+  for (const value of [null, undefined, '', '   ', -1, '-0.01', NaN, Infinity, 'Infinity', 'not-a-number', {}, true]) {
+    assert.equal(parseQuotedTotal(value), null, String(value));
+  }
+  for (const [value, expected] of [['0', 0], [0, 0], ['125000', 125000], [42.5, 42.5]]) {
+    assert.equal(parseQuotedTotal(value), expected, String(value));
   }
 });
 

@@ -55,6 +55,13 @@ export function normalizeBookingMobile(value: unknown): string {
   return digits;
 }
 
+export function parseQuotedTotal(value: unknown): number | null {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  if (typeof value === 'string' && !value.trim()) return null;
+  const amount = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+}
+
 export function isValidBookingMobile(value: unknown): boolean {
   return /^[6-9]\d{9}$/.test(normalizeBookingMobile(value));
 }

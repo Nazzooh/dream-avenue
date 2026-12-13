@@ -18,6 +18,7 @@ import { supabase } from '@/utils/supabase/client';
 import { formatAdminHistory } from '@/utils/formatAdminHistory';
 import { adminUpdateBookingDetails } from '@/api/bookings';
 import { getBookingActions, adminUpdateBookingExtras, adminUpdateBookingConsultation, adminUpdateBookingNotes, getBookingWorkflowHistory } from '@/api/adminBookings';
+import { parseQuotedTotal } from '@/lib/bookingRules';
 
 function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDelete, formatDate, formatTime, formatEventType, formatTimeSlot, updateStatusMutation, refetchBookings }: {
   booking: Booking;
@@ -154,34 +155,54 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
     getBookingWorkflowHistory(booking.id).then(setWorkflowHistory).catch(() => setWorkflowHistory([]));
   }, [booking.id]);
 
-  const saveConsultation = async () => {
-    if (!booking.id) return;
+  const saveConsultation = async (quotedTotalOverride?: number): Promise<boolean> => {
+    if (!booking.id) return false;
     if (booking.status === 'confirmed' && !workflowNote.trim()) {
       toast.error('Add a reason before amending a confirmed booking');
-      return;
+      return false;
+    }
+    const enteredQuote = quotedTotal.trim();
+    const parsedQuote = quotedTotalOverride ?? (enteredQuote ? parseQuotedTotal(enteredQuote) : null);
+    if (enteredQuote && parsedQuote === null) {
+      toast.error('Enter a valid non-negative agreed quote.');
+      return false;
     }
     setIsSavingConsultation(true);
     try {
       await adminUpdateBookingConsultation(booking.id, {
         appointmentAt: appointmentAt ? new Date(appointmentAt).toISOString() : null,
         consultationNotes: consultationNotes || null,
-        quotedTotal: quotedTotal ? Number(quotedTotal) : null,
+        quotedTotal: parsedQuote,
         contactOutcome: contactOutcome || null,
         changeNote: workflowNote || null,
       });
       toast.success('Consultation saved');
       setWorkflowNote('');
-      setWorkflowHistory(await getBookingWorkflowHistory(booking.id));
+      void getBookingWorkflowHistory(booking.id).then(setWorkflowHistory).catch(() => {});
       refetchBookings();
+      return true;
     } catch (error: any) {
       toast.error(error.message || 'Unable to save consultation');
+      return false;
     } finally { setIsSavingConsultation(false); }
   };
 
-  const moveWorkflow = (status: BookingStatus) => {
+  const moveWorkflow = async (status: BookingStatus) => {
     if ((status === 'declined' || status === 'cancelled') && !workflowNote.trim()) {
       toast.error('Add a reason before continuing');
       return;
+    }
+    if (status === 'confirmed') {
+      if (booking.status !== 'quotation_in_progress') {
+        toast.error('Move this booking to quotation in progress before confirming it.');
+        return;
+      }
+      const agreedQuote = parseQuotedTotal(quotedTotal);
+      if (agreedQuote === null) {
+        toast.error('Enter an agreed quote before confirming this booking.');
+        return;
+      }
+      if (!(await saveConsultation(agreedQuote))) return;
     }
     onStatusUpdate(booking.id!, status, workflowNote || undefined, appointmentAt ? new Date(appointmentAt).toISOString() : null, contactOutcome || null);
   };
@@ -197,14 +218,6 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
       setEditEndTime('18:00');
     }
   }, [editTimeSlot]);
-
-  const handleConfirmBooking = async () => {
-    if (booking.status !== 'quotation_in_progress') {
-      toast.error('Move this booking to quotation in progress before confirming it.');
-      return;
-    }
-    onStatusUpdate(booking.id!, 'confirmed');
-  };
 
   const handleSaveNotes = async () => {
     if (!booking.id) return;
@@ -547,11 +560,11 @@ function BookingDetailsModal({ booking, onClose, onStatusUpdate, onCancel, onDel
                 <label className="booking-consultation-wide">Contact outcome / amendment reason <textarea value={contactOutcome || workflowNote} onChange={(event) => { setContactOutcome(event.target.value); setWorkflowNote(event.target.value); }} placeholder="What was agreed with the client? Required for a decline, cancellation, or confirmed-booking amendment." /></label>
               </div>
               <div className="booking-consultation-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem', width: '100%' }}>
-                <button type="button" onClick={saveConsultation} disabled={isSavingConsultation}>{isSavingConsultation ? 'Saving…' : 'Save discussion'}</button>
-                {booking.status === 'pending' && <><button type="button" onClick={() => moveWorkflow('appointment_scheduled')}>Schedule appointment</button><button type="button" onClick={() => moveWorkflow('quotation_in_progress')}>Start quotation</button><button type="button" className="is-danger" onClick={() => moveWorkflow('declined')}>Decline</button></>}
-                {booking.status === 'appointment_scheduled' && <><button type="button" onClick={() => moveWorkflow('quotation_in_progress')}>Start quotation</button><button type="button" className="is-danger" onClick={() => moveWorkflow('declined')}>Decline</button></>}
-                {booking.status === 'quotation_in_progress' && <><button type="button" className="is-primary" onClick={() => moveWorkflow('confirmed')}>Confirm agreed quote</button><button type="button" className="is-danger" onClick={() => moveWorkflow('declined')}>Decline</button></>}
-                {booking.status === 'confirmed' && <><button type="button" className="is-primary" onClick={() => moveWorkflow('completed')}>Mark completed</button><button type="button" className="is-danger" onClick={() => moveWorkflow('cancelled')}>Cancel booking</button></>}
+                <button type="button" onClick={() => void saveConsultation()} disabled={isSavingConsultation || updateStatusMutation.isPending}>{isSavingConsultation ? 'Saving…' : 'Save discussion'}</button>
+                {booking.status === 'pending' && <><button type="button" onClick={() => void moveWorkflow('appointment_scheduled')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Schedule appointment</button><button type="button" onClick={() => void moveWorkflow('quotation_in_progress')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Start quotation</button><button type="button" className="is-danger" onClick={() => void moveWorkflow('declined')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Decline</button></>}
+                {booking.status === 'appointment_scheduled' && <><button type="button" onClick={() => void moveWorkflow('quotation_in_progress')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Start quotation</button><button type="button" className="is-danger" onClick={() => void moveWorkflow('declined')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Decline</button></>}
+                {booking.status === 'quotation_in_progress' && <><button type="button" className="is-primary" onClick={() => void moveWorkflow('confirmed')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Confirm agreed quote</button><button type="button" className="is-danger" onClick={() => void moveWorkflow('declined')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Decline</button></>}
+                {booking.status === 'confirmed' && <><button type="button" className="is-primary" onClick={() => void moveWorkflow('completed')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Mark completed</button><button type="button" className="is-danger" onClick={() => void moveWorkflow('cancelled')} disabled={isSavingConsultation || updateStatusMutation.isPending}>Cancel booking</button></>}
               </div>
               {workflowHistory.length > 0 && <details className="booking-workflow-history"><summary>Recent workflow activity ({workflowHistory.length})</summary><ol>{workflowHistory.slice(0, 5).map((item) => <li key={item.id}><strong>{item.from_status ? `${item.from_status.replaceAll('_', ' ')} → ` : ''}{item.to_status?.replaceAll('_', ' ') || item.action.replaceAll('_', ' ')}</strong><span>{item.note || 'No note'} · {new Date(item.created_at).toLocaleString()}</span></li>)}</ol></details>}
             </section>
