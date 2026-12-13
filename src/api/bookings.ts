@@ -71,6 +71,9 @@ function normalizePublicPayload(payload: any): PublicBookingPayload {
 }
 
 export async function createBooking(rawPayload: any) {
+  if (!rawPayload || typeof rawPayload !== 'object' || Array.isArray(rawPayload)) {
+    throw new Error('Enter valid booking details.');
+  }
   const payload = normalizePublicPayload(rawPayload);
   return submitPublicBooking(payload as BookingPayload);
 }

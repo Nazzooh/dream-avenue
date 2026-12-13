@@ -8,6 +8,7 @@ import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { can } from '@/lib/adminPermissions';
 import { AdminSelect } from './AdminSelect';
 import { Modal } from './Modal';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 const priorityOrder: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
@@ -35,7 +36,62 @@ export function TasksModule() {
 
 function TaskRow({ task, assignee, updating, onUpdate }: { task: AdminTask; assignee?: WorkspaceMember; updating: boolean; onUpdate(status: TaskStatus): void }) {
   const complete = task.status === 'completed';
-  return <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className={`task-row task-priority-${task.priority}`}><button className="task-complete" disabled={updating} aria-label={complete ? `Reopen ${task.title}` : `Complete ${task.title}`} onClick={() => onUpdate(complete ? 'open' : 'completed')}>{complete ? <CheckCircle2 size={21}/> : <Circle size={21}/>}</button><div className="task-row-main"><div className="task-row-title"><strong>{task.title}</strong><span className={`workspace-chip task-chip-${task.priority}`}>{task.priority}</span></div>{task.description && <p>{task.description}</p>}<span className="task-due"><Clock3 size={14}/>{task.due_at ? new Date(task.due_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'No due date'}{assignee?.email && <> · Assigned to {assignee.email}</>}</span></div><AdminSelect ariaLabel={`Change status for ${task.title}`} value={task.status} disabled={updating} onValueChange={(value) => onUpdate(value as TaskStatus)} options={[{ value: 'open', label: 'Open' }, { value: 'in_progress', label: 'In progress' }, { value: 'completed', label: 'Completed' }, { value: 'cancelled', label: 'Cancelled' }]} className="min-w-[132px]" /></motion.article>;
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -12 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+      className={`task-row task-priority-${task.priority}`}
+    >
+      <button
+        className="task-complete"
+        disabled={updating}
+        aria-label={complete ? `Reopen ${task.title}` : `Complete ${task.title}`}
+        onClick={() => onUpdate(complete ? 'open' : 'completed')}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={complete ? 'complete' : 'open'}
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.72 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.72 }}
+            transition={SPRINGS.tactile}
+            style={{ display: 'inline-flex' }}
+          >
+            {complete ? <CheckCircle2 size={21} /> : <Circle size={21} />}
+          </motion.span>
+        </AnimatePresence>
+      </button>
+      <div className="task-row-main">
+        <div className="task-row-title">
+          <strong>{task.title}</strong>
+          <span className={`workspace-chip task-chip-${task.priority}`}>{task.priority}</span>
+        </div>
+        {task.description && <p>{task.description}</p>}
+        <span className="task-due">
+          <Clock3 size={14} />
+          {task.due_at ? new Date(task.due_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'No due date'}
+          {assignee?.email && <> · Assigned to {assignee.email}</>}
+        </span>
+      </div>
+      <AdminSelect
+        ariaLabel={`Change status for ${task.title}`}
+        value={task.status}
+        disabled={updating}
+        onValueChange={(value) => onUpdate(value as TaskStatus)}
+        options={[
+          { value: 'open', label: 'Open' },
+          { value: 'in_progress', label: 'In progress' },
+          { value: 'completed', label: 'Completed' },
+          { value: 'cancelled', label: 'Cancelled' },
+        ]}
+        className="min-w-[132px]"
+      />
+    </motion.article>
+  );
 }
 
 function TaskEditor({ members, defaultAssigneeId, onClose }: { members: WorkspaceMember[]; defaultAssigneeId: string; onClose(): void }) {

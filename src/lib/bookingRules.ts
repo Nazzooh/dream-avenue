@@ -25,6 +25,10 @@ export type BookingRuleInput = {
   admin_price_adjustment?: unknown;
 };
 
+function isBookingRuleInput(value: unknown): value is BookingRuleInput {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function venueDateTime(now: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: BOOKING_TIME_ZONE,
@@ -80,9 +84,11 @@ export function bookingSlotsOverlap(
 }
 
 export function validateBookingInput(
-  input: BookingRuleInput,
+  input: unknown,
   options: { now?: Date; requireFuture?: boolean; requireTerms?: boolean; publicSlotOnly?: boolean } = {},
 ): string | null {
+  if (!isBookingRuleInput(input)) return 'Enter valid booking details.';
+
   const now = options.now || new Date();
   const requireFuture = options.requireFuture !== false;
   const requireTerms = options.requireTerms !== false;
@@ -95,6 +101,10 @@ export function validateBookingInput(
 
   if (!isValidBookingMobile(input.mobile)) {
     return 'Enter a valid 10-digit Indian mobile number starting with 6–9.';
+  }
+
+  if (input.package_id != null && input.package_id !== '' && (typeof input.package_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(input.package_id))) {
+    return 'Choose a valid package.';
   }
 
   if (input.email != null && typeof input.email !== 'string') return 'Enter a valid email address or leave it blank.';
@@ -145,7 +155,9 @@ const MANUAL_SLOT_WINDOWS: Record<string, string> = {
   full_day: '600-1080',
 };
 
-export function validateManualBookingInput(input: BookingRuleInput): string | null {
+export function validateManualBookingInput(input: unknown): string | null {
+  if (!isBookingRuleInput(input)) return 'Enter valid booking details.';
+
   const commonError = validateBookingInput({
     ...input,
     terms_accepted: true,
@@ -160,10 +172,6 @@ export function validateManualBookingInput(input: BookingRuleInput): string | nu
     if (end - start < 240 || end - start > 300) return 'Short-duration bookings must be 4 to 5 hours.';
   } else if (typeof input.time_slot !== 'string' || MANUAL_SLOT_WINDOWS[input.time_slot] !== `${start}-${end}`) {
     return 'The selected slot does not match its time window.';
-  }
-
-  if (input.package_id != null && input.package_id !== '' && (typeof input.package_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(input.package_id))) {
-    return 'Choose a valid package.';
   }
 
   for (const [label, value] of [

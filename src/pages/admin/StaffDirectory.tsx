@@ -29,7 +29,8 @@ export function AdminStaffDirectory() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const requestedRole = form.get('role') as AdminRole;
     if (profile?.role === 'owner' && !['manager', 'coordinator'].includes(requestedRole)) { toast.error('Owners can create Managers and Coordinators only.'); return; }
     setCreating(true);
@@ -49,7 +50,7 @@ export function AdminStaffDirectory() {
       }
     }
     toast.success('Invitation sent. The staff member will set their own password securely.');
-    event.currentTarget.reset(); setPortrait(null); setCreating(false); load();
+    formElement.reset(); setPortrait(null); setCreating(false); load();
   };
 
   const toggleActive = async (member: StaffMember) => {

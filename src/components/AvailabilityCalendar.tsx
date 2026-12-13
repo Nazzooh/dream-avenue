@@ -4,6 +4,13 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, CheckCircle2, Aler
 import { useNavigate } from 'react-router-dom';
 import { useCalendarMonth } from '@/hooks/useCalendar';
 import type { CalendarDaySlots } from '@/api/calendar';
+import { SPRINGS } from '@/components/motion/motionPresets';
+
+const monthSlideVariants = {
+  enter: (direction: 1 | -1) => ({ opacity: 0, x: direction * 18 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -18 }),
+};
 
 interface DateCellProps {
   date: Date;
@@ -315,6 +322,7 @@ function CalendarHeader({
 export function AvailabilityCalendar() {
   const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [monthDirection, setMonthDirection] = useState<1 | -1>(1);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth() + 1;
@@ -322,10 +330,12 @@ export function AvailabilityCalendar() {
   const { data: availabilityData = {} } = useCalendarMonth(year, month);
 
   const prevMonth = () => {
+    setMonthDirection(-1);
     setCurrentDate(new Date(year, month - 2, 1));
   };
 
   const nextMonth = () => {
+    setMonthDirection(1);
     setCurrentDate(new Date(year, month, 1));
   };
 
@@ -351,11 +361,26 @@ export function AvailabilityCalendar() {
         onNextMonth={nextMonth}
       />
 
-      <CalendarGrid
-        currentDate={currentDate}
-        availabilityData={availabilityData}
-        onSelectDate={handleSelectDate}
-      />
+      <div style={{ overflow: 'hidden', position: 'relative' }}>
+        <AnimatePresence mode="popLayout" initial={false} custom={monthDirection}>
+          <motion.div
+            key={`${year}-${month}`}
+            custom={monthDirection}
+            variants={monthSlideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPRINGS.gentle}
+            style={{ width: '100%' }}
+          >
+            <CalendarGrid
+              currentDate={currentDate}
+              availabilityData={availabilityData}
+              onSelectDate={handleSelectDate}
+            />
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {/* Legend & Help */}
       <div

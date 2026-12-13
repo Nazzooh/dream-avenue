@@ -8,6 +8,7 @@
 }
 
 .admin-login-shell {
+  box-sizing: border-box;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(420px, 0.95fr);
@@ -55,6 +56,7 @@
 }
 
 .admin-login-panel {
+  box-sizing: border-box;
   align-self: stretch;
   display: flex;
   flex-direction: column;

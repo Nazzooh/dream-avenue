@@ -30,6 +30,13 @@ test('accepts a valid future booking with a Unicode name', () => {
   assert.equal(validateBookingInput(valid, { now }), null);
 });
 
+test('rejects null and non-object booking payloads without throwing', () => {
+  for (const input of [null, undefined, [], 'not a booking', 0]) {
+    assert.equal(validateBookingInput(input, { now }), 'Enter valid booking details.');
+    assert.equal(validateManualBookingInput(input), 'Enter valid booking details.');
+  }
+});
+
 test('rejects blank and symbol-only names but accepts names with letters', () => {
   assert.match(validateBookingInput({ ...valid, full_name: '   ' }, { now }), /name/i);
   assert.match(validateBookingInput({ ...valid, full_name: '!!!' }, { now }), /letter/i);
@@ -55,6 +62,15 @@ test('rejects malformed optional email and allows blank email', () => {
   }
   assert.equal(validateBookingInput({ ...valid, email: 'zoe+party@example.co.uk' }, { now }), null);
   assert.equal(validateBookingInput({ ...valid, email: '' }, { now }), null);
+});
+
+test('rejects malformed public package IDs before the booking RPC', () => {
+  assert.equal(validateBookingInput({ ...valid, package_id: null }, { now }), null);
+  assert.equal(validateBookingInput({ ...valid, package_id: '' }, { now }), null);
+  assert.equal(validateBookingInput({ ...valid, package_id: 'f5dd5a93-7e4e-475d-8b4e-1d5b4174a2c8' }, { now }), null);
+  for (const package_id of [' ', 'not-a-uuid', 12, {}]) {
+    assert.match(validateBookingInput({ ...valid, package_id }, { now }), /package/i);
+  }
 });
 
 test('rejects invalid dates, past dates, and same-day slots already started in venue time', () => {
