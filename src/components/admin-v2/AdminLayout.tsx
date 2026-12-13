@@ -90,13 +90,13 @@ function AdminWorkspaceFrame({ children }: AdminLayoutProps) {
               {profile?.role === 'developer' && (
                 <details className="admin-build-metadata">
                   <summary className="admin-build-metadata__badge">
-                    <span>v{__BUILD_VERSION__}</span>
+                    <span>{__BUILD_VERSION__}</span>
                     <span>Build info</span>
                     <ChevronDown size={13} aria-hidden="true" />
                   </summary>
                   <div className="admin-build-metadata__panel">
                     <dl>
-                      <div><dt>Version tag</dt><dd>v{__BUILD_VERSION__}</dd></div>
+                      <div><dt>Version tag</dt><dd>{__BUILD_VERSION__}</dd></div>
                       <div><dt>Last release / commit</dt><dd><time dateTime={__BUILD_COMMIT_DATE__}>{formatBuildDate(__BUILD_COMMIT_DATE__)}</time></dd></div>
                       <div><dt>Build timestamp</dt><dd><time dateTime={__BUILD_TIMESTAMP__}>{formatBuildDate(__BUILD_TIMESTAMP__, true)}</time></dd></div>
                       <div><dt>Commit SHA</dt><dd><code>{__BUILD_COMMIT__}</code></dd></div>

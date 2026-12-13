@@ -13,6 +13,7 @@ const gitValue = (args: string[], fallback: string) => {
     return fallback;
   }
 };
+const buildVersion = gitValue(['describe', '--tags', '--abbrev=0'], `v${packageVersion}`);
 const buildCommit = (process.env.COMMIT_REF || process.env.GITHUB_SHA || process.env.VITE_COMMIT_SHA || gitValue(['rev-parse', '--short=7', 'HEAD'], 'local')).slice(0, 7);
 const buildCommitDate = process.env.LAST_RELEASE_DATE || process.env.COMMIT_DATE || gitValue(['show', '-s', '--format=%cI', 'HEAD'], 'unknown');
 const buildBranch = process.env.BRANCH || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || process.env.VERCEL_GIT_COMMIT_REF || gitValue(['branch', '--show-current'], 'detached');
@@ -21,7 +22,7 @@ const buildTimestamp = new Date().toISOString();
 
 export default defineConfig({
   define: {
-    __BUILD_VERSION__: JSON.stringify(packageVersion),
+    __BUILD_VERSION__: JSON.stringify(buildVersion),
     __BUILD_COMMIT__: JSON.stringify(buildCommit),
     __BUILD_COMMIT_DATE__: JSON.stringify(buildCommitDate),
     __BUILD_BRANCH__: JSON.stringify(buildBranch),
