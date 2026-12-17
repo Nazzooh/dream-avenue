@@ -15,6 +15,12 @@ interface BookingCalendarProps {
   className?: string;
 }
 
+const monthTransitionVariants = {
+  enter: (direction: 'left' | 'right') => ({ opacity: 0, x: direction === 'left' ? 30 : -30 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: 'left' | 'right') => ({ opacity: 0, x: direction === 'left' ? -30 : 30 }),
+};
+
 export function BookingCalendar({
   onBookingComplete,
   initialDate,
@@ -319,13 +325,16 @@ export function BookingCalendar({
         </div>
 
         {/* Calendar Grid */}
-        <AnimatePresence mode="wait">
+        <div style={{ position: 'relative', overflow: 'hidden' }}>
+        <AnimatePresence mode="popLayout" initial={false} custom={slideDirection}>
           <motion.div
             key={`${year}-${month}`}
-            initial={{ opacity: 0, x: slideDirection === 'left' ? 30 : -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: slideDirection === 'left' ? -30 : 30 }}
-            transition={{ duration: 0.35, ease: 'easeInOut' }}
+            custom={slideDirection}
+            variants={monthTransitionVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: 'spring', stiffness: 300, damping: 34 }}
           >
             {isLoading ? (
               <div
@@ -406,6 +415,7 @@ export function BookingCalendar({
             )}
           </motion.div>
         </AnimatePresence>
+        </div>
 
         {/* Legend */}
         <CalendarLegend />

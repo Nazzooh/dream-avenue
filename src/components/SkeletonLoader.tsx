@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { CSSProperties } from 'react';
 
 interface SkeletonProps {
@@ -16,6 +16,7 @@ export function Skeleton({
   className = '',
   style,
 }: SkeletonProps) {
+  const reducedMotion = useReducedMotion();
   return (
     <motion.div
       className={className}
@@ -29,7 +30,7 @@ export function Skeleton({
         overflow: 'hidden',
         ...style,
       }}
-      animate={{
+      animate={reducedMotion ? undefined : {
         backgroundPosition: ['0% 0%', '100% 0%'],
       }}
       transition={{
@@ -39,7 +40,7 @@ export function Skeleton({
       }}
     >
       {/* Shimmer overlay */}
-      <motion.div
+      {!reducedMotion && <motion.div
         style={{
           position: 'absolute',
           top: 0,
@@ -57,7 +58,7 @@ export function Skeleton({
           ease: 'easeInOut',
           delay: 0.5,
         }}
-      />
+      />}
     </motion.div>
   );
 }

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 interface ModalProps {
   isOpen: boolean;
@@ -30,6 +32,10 @@ export function Modal({
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const reducedMotion = useReducedMotion();
+
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,7 +44,7 @@ export function Modal({
     document.body.style.overflow = 'hidden';
     const frame = requestAnimationFrame(() => (initialFocusRef?.current || dialogRef.current)?.focus());
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
+      if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); return; }
       if (event.key !== 'Tab' || !dialogRef.current) return;
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
       if (!focusable.length) { event.preventDefault(); return; }
@@ -54,9 +60,7 @@ export function Modal({
       document.removeEventListener('keydown', onKeyDown);
       returnFocusRef.current?.focus();
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [isOpen, initialFocusRef]);
 
   const sizeClasses = {
     sm: 'max-w-md',
@@ -66,9 +70,17 @@ export function Modal({
   };
 
   return createPortal(
-    <div className="admin-modal-overlay" onMouseDown={onClose}>
+    <AnimatePresence>
+    {isOpen && <motion.div
+      className="admin-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.18 }}
+      onMouseDown={onClose}
+    >
       {/* Modal */}
-      <div 
+      <motion.div
         className={`admin-modal admin-modal-${variant} ${sizeClasses[size]}`}
         ref={dialogRef}
         role={alert ? 'alertdialog' : 'dialog'}
@@ -77,6 +89,10 @@ export function Modal({
         aria-describedby={description ? 'admin-modal-description' : undefined}
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.97, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }}
+        transition={reducedMotion ? { duration: 0 } : SPRINGS.gentle}
       >
         {/* Header */}
         <div className="admin-modal-header">
@@ -94,7 +110,8 @@ export function Modal({
           {children}
         </div>
         {footer && <div className="admin-modal-footer">{footer}</div>}
-      </div>
-    </div>, document.body
+      </motion.div>
+    </motion.div>}
+    </AnimatePresence>, document.body
   );
 }

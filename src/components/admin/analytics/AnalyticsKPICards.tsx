@@ -1,23 +1,24 @@
 // src/components/admin/analytics/AnalyticsKPICards.tsx
 // Premium KPI cards with shadcn Card, Badge, Progress, and Tooltip
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, type Variants } from 'motion/react';
 import {
   DollarSign, CalendarCheck, TrendingUp, Users,
-  Percent, BarChart3, Info
+  Percent, Info
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card';
 import { Badge } from '../../ui/badge';
 import { Progress } from '../../ui/progress';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../../ui/tooltip';
 import { AnalyticsSummaryStats } from './types';
+import { RollingNumber } from '@/components/motion/RollingNumber';
 
 interface AnalyticsKPICardsProps {
   stats: AnalyticsSummaryStats;
   isLoading: boolean;
 }
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -25,7 +26,7 @@ const containerVariants = {
   },
 };
 
-const cardVariants = {
+const cardVariants: Variants = {
   hidden: { opacity: 0, y: 20, scale: 0.97 },
   show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.4, ease: 'easeOut' } },
 };
@@ -53,7 +54,8 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
   const cards = [
     {
       title: 'Gross Revenue',
-      value: formatCurrency(stats.grossRevenue),
+      value: stats.grossRevenue,
+      format: formatCurrency,
       tooltip: 'Total revenue from all non-cancelled bookings in selected period',
       icon: DollarSign,
       iconColor: 'text-[#C29A5D]',
@@ -62,7 +64,8 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
     },
     {
       title: 'Confirmed Bookings',
-      value: stats.confirmedBookings.toString(),
+      value: stats.confirmedBookings,
+      format: (value: number) => Math.round(value).toLocaleString('en-IN'),
       tooltip: 'Bookings currently confirmed and awaiting completion',
       icon: CalendarCheck,
       iconColor: 'text-[#75A000]',
@@ -71,7 +74,8 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
     },
     {
       title: 'Conversion Rate',
-      value: `${stats.conversionRate}%`,
+      value: stats.conversionRate,
+      format: (value: number) => `${Math.round(value)}%`,
       tooltip: 'Percentage of bookings that became confirmed or completed',
       icon: Percent,
       iconColor: 'text-emerald-700',
@@ -80,7 +84,8 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
     },
     {
       title: 'Avg Booking Value',
-      value: formatCurrency(stats.averageBookingValue),
+      value: stats.averageBookingValue,
+      format: formatCurrency,
       tooltip: 'Average revenue per confirmed/completed booking',
       icon: TrendingUp,
       iconColor: 'text-[#C29A5D]',
@@ -89,7 +94,8 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
     },
     {
       title: 'Active Guests',
-      value: stats.activeGuests.toLocaleString('en-IN'),
+      value: stats.activeGuests,
+      format: (value: number) => Math.round(value).toLocaleString('en-IN'),
       tooltip: 'Guests associated with bookings in the selected period',
       icon: Users,
       iconColor: 'text-[#75A000]',
@@ -137,7 +143,7 @@ export const AnalyticsKPICards: React.FC<AnalyticsKPICardsProps> = ({ stats, isL
                 {card.title}
               </CardTitle>
                <p className="font-sans text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                {card.value}
+                <RollingNumber value={card.value} format={card.format} />
               </p>
 
               {card.progress !== undefined && (

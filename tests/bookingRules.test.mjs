@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   BOOKING_TERMS_VERSION,
   bookingSlotsOverlap,
+  isValidBookingMobile,
   normalizeBookingMobile,
+  parseQuotedTotal,
   normalizeTimes,
   validateBookingInput,
   validateManualBookingInput,
@@ -29,14 +31,26 @@ test('accepts a valid future booking with a Unicode name', () => {
   assert.equal(validateBookingInput(valid, { now }), null);
 });
 
+test('rejects null and non-object booking payloads without throwing', () => {
+  for (const input of [null, undefined, [], 'not a booking', 0]) {
+    assert.equal(validateBookingInput(input, { now }), 'Enter valid booking details.');
+    assert.equal(validateManualBookingInput(input), 'Enter valid booking details.');
+  }
+});
+
 test('rejects blank and symbol-only names but accepts names with letters', () => {
   assert.match(validateBookingInput({ ...valid, full_name: '   ' }, { now }), /name/i);
   assert.match(validateBookingInput({ ...valid, full_name: '!!!' }, { now }), /letter/i);
 });
 
-test('normalizes a country-prefixed phone, then requires exactly ten digits', () => {
+test('normalizes a country-prefixed phone and requires a 10-digit Indian mobile number', () => {
   assert.equal(normalizeBookingMobile('+91 98765-43210'), '9876543210');
-  assert.equal(validateBookingInput({ ...valid, mobile: '12345' }, { now }), 'Enter a valid 10-digit mobile number.');
+  assert.equal(isValidBookingMobile('+91 98765-43210'), true);
+  for (const mobile of ['1234567890', '5123456789', '0000000000', '999999999', 'abc9876543210']) {
+    assert.equal(isValidBookingMobile(mobile), false, mobile);
+    assert.match(validateBookingInput({ ...valid, mobile }, { now }), /Indian mobile number/i, mobile);
+  }
+  assert.match(validateBookingInput({ ...valid, mobile: '12345' }, { now }), /Indian mobile number/i);
   assert.match(validateBookingInput({ ...valid, mobile: 'abcdefghij' }, { now }), /mobile/i);
   assert.match(validateBookingInput({ ...valid, mobile: 'abc9876543210' }, { now }), /mobile/i);
 });
@@ -49,6 +63,24 @@ test('rejects malformed optional email and allows blank email', () => {
   }
   assert.equal(validateBookingInput({ ...valid, email: 'zoe+party@example.co.uk' }, { now }), null);
   assert.equal(validateBookingInput({ ...valid, email: '' }, { now }), null);
+});
+
+test('rejects malformed public package IDs before the booking RPC', () => {
+  assert.equal(validateBookingInput({ ...valid, package_id: null }, { now }), null);
+  assert.equal(validateBookingInput({ ...valid, package_id: '' }, { now }), null);
+  assert.equal(validateBookingInput({ ...valid, package_id: 'f5dd5a93-7e4e-475d-8b4e-1d5b4174a2c8' }, { now }), null);
+  for (const package_id of [' ', 'not-a-uuid', 12, {}]) {
+    assert.match(validateBookingInput({ ...valid, package_id }, { now }), /package/i);
+  }
+});
+
+test('confirmation quotes must be finite and non-negative, with zero allowed', () => {
+  for (const value of [null, undefined, '', '   ', -1, '-0.01', NaN, Infinity, 'Infinity', 'not-a-number', {}, true]) {
+    assert.equal(parseQuotedTotal(value), null, String(value));
+  }
+  for (const [value, expected] of [['0', 0], [0, 0], ['125000', 125000], [42.5, 42.5]]) {
+    assert.equal(parseQuotedTotal(value), expected, String(value));
+  }
 });
 
 test('rejects invalid dates, past dates, and same-day slots already started in venue time', () => {

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 import {
   CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, CircleX, Clock3,
   Download, Inbox, RefreshCw, Search, UsersRound, X,
@@ -34,6 +35,11 @@ const statusFilters: Array<{ value: BookingStatus | 'all'; label: string; count:
 
 type BookingStats = { total: number; pending: number; appointment_scheduled: number; quotation_in_progress: number; confirmed: number; completed: number; declined: number; cancelled: number };
 const emptyStats: BookingStats = { total: 0, pending: 0, appointment_scheduled: 0, quotation_in_progress: 0, confirmed: 0, completed: 0, declined: 0, cancelled: 0 };
+const bookingPageVariants = {
+  enter: (direction: 1 | -1) => ({ opacity: 0, x: direction * 18 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -18 }),
+};
 
 function BookingMetric({ label, value, note, tone, icon }: {
   label: string; value: number; note: string; tone: 'default' | 'attention' | 'success' | 'muted'; icon: ReactNode;
@@ -52,6 +58,7 @@ function BookingMetric({ label, value, note, tone, icon }: {
 
 export function AdminBookings() {
   const [page, setPage] = useState(1);
+  const [pageDirection, setPageDirection] = useState<1 | -1>(1);
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
@@ -71,6 +78,16 @@ export function AdminBookings() {
   const isLoading = isBookingsLoading || isStatsLoading;
   const totalPages = Math.ceil((paginatedData?.count || 0) / limit);
 
+  const resetToFirstPage = () => {
+    setPageDirection(page > 1 ? -1 : 1);
+    setPage(1);
+  };
+
+  const changePage = (nextPage: number) => {
+    setPageDirection(nextPage > page ? 1 : -1);
+    setPage(nextPage);
+  };
+
   const refresh = () => {
     refetchBookings();
     refetchStats();
@@ -88,7 +105,7 @@ export function AdminBookings() {
       setIsViewModalOpen(false);
       setSelectedBooking(null);
       refresh();
-      toast.success(`Booking moved to ${status.replaceAll('_', ' ')}`);
+      toast.success(`Booking moved to ${status.replace(/_/g, ' ')}`);
     } catch (error: any) {
       toast.error(error?.message || 'Unable to update this booking');
     }
@@ -138,7 +155,7 @@ export function AdminBookings() {
   };
   const formatEventType = (value: string | null | undefined) => value?.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) || 'Not specified';
   const formatTimeSlot = (value: string | null | undefined) => ({ morning: 'Morning', evening: 'Evening', night: 'Night', full_day: 'Full day', short_duration: 'Short duration' }[value || ''] || value || 'Not selected');
-  const clearFilters = () => { setSearchQuery(''); setStatusFilter('all'); setPage(1); };
+  const clearFilters = () => { setSearchQuery(''); setStatusFilter('all'); resetToFirstPage(); };
   const hasFilters = Boolean(searchQuery.trim()) || statusFilter !== 'all';
 
   return (
@@ -173,50 +190,66 @@ export function AdminBookings() {
         <div className="da-booking-toolbar">
           <label className="da-booking-search">
             <Search size={18} aria-hidden="true" />
-            <input data-admin-search value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setPage(1); }} placeholder="Search client, phone, or email" />
-            {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear booking search"><X size={16} /></button>}
+            <input data-admin-search value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); resetToFirstPage(); }} placeholder="Search client, phone, or email" />
+            {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); resetToFirstPage(); }} aria-label="Clear booking search"><X size={16} /></button>}
           </label>
           <div className="da-booking-filters" role="group" aria-label="Filter bookings by status">
             {statusFilters.map((filter) => (
               <button key={filter.value} type="button" aria-pressed={statusFilter === filter.value}
                 className={statusFilter === filter.value ? 'is-active' : ''}
-                onClick={() => { setStatusFilter(filter.value); setPage(1); }}>
-                {filter.label}<span>{stats[filter.count]}</span>
+                style={{ position: 'relative', isolation: 'isolate' }}
+                onClick={() => { setStatusFilter(filter.value); resetToFirstPage(); }}>
+                {statusFilter === filter.value && <motion.span layoutId="bookings-status-pill" aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, borderRadius: 10, background: '#ebf5d8', boxShadow: '0 2px 6px rgba(40,50,30,.08)' }} transition={SPRINGS.snappy} />}
+                <span style={{ position: 'relative', zIndex: 1, background: 'transparent' }}>{filter.label}</span>
+                <span style={{ position: 'relative', zIndex: 1 }}>{stats[filter.count]}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {(isBookingsError || isStatsError) ? (
-          <div className="da-booking-empty" role="alert">
-            <CircleX size={34} /><h2>Booking data could not load</h2>
-            <p>{(bookingsError || statsError)?.message || 'Check your connection and admin access, then try again.'}</p>
-            <Button type="button" variant="outline" onClick={refresh}>Try again</Button>
-          </div>
-        ) : isBookingsLoading ? (
-          <div className="da-booking-empty"><RefreshCw size={28} className="animate-spin" /><p>Loading booking operations…</p></div>
-        ) : !paginatedData?.data.length ? (
-          <div className="da-booking-empty">
-            <Inbox size={34} /><h2>No bookings in this view</h2>
-            <p>{hasFilters ? 'Try clearing the current search or status filter.' : 'New client enquiries will appear here.'}</p>
-            {hasFilters && <Button type="button" variant="outline" onClick={clearFilters}>Clear filters</Button>}
-          </div>
-        ) : (
-          <>
-            <BookingTable bookings={paginatedData.data} onView={openBooking} onCancel={setBookingToCancel} formatDate={formatDate} formatTime={formatTime} />
-            <div className="da-booking-mobile-list">
-              {paginatedData.data.map((booking, index) => <BookingCard key={booking.id} booking={booking} onView={openBooking} onCancel={setBookingToCancel} formatDate={formatDate} formatTime={formatTime} delay={index * 0.02} />)}
-            </div>
-          </>
-        )}
+        <AnimatePresence mode="popLayout" initial={false} custom={pageDirection}>
+          {(isBookingsError || isStatsError) ? (
+            <motion.div key="booking-error" className="da-booking-empty" role="alert" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <CircleX size={34} /><h2>Booking data could not load</h2>
+              <p>{(bookingsError || statsError)?.message || 'Check your connection and admin access, then try again.'}</p>
+              <Button type="button" variant="outline" onClick={refresh}>Try again</Button>
+            </motion.div>
+          ) : isBookingsLoading ? (
+            <motion.div key={`booking-loading-${page}`} className="da-booking-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <RefreshCw size={28} className="animate-spin" /><p>Loading booking operations…</p>
+            </motion.div>
+          ) : !paginatedData?.data.length ? (
+            <motion.div key={`booking-empty-${page}`} className="da-booking-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <Inbox size={34} /><h2>No bookings in this view</h2>
+              <p>{hasFilters ? 'Try clearing the current search or status filter.' : 'New client enquiries will appear here.'}</p>
+              {hasFilters && <Button type="button" variant="outline" onClick={clearFilters}>Clear filters</Button>}
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`booking-page-${page}`}
+              custom={pageDirection}
+              variants={bookingPageVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={SPRINGS.gentle}
+              style={{ width: '100%' }}
+            >
+              <BookingTable bookings={paginatedData.data} onView={openBooking} onCancel={setBookingToCancel} formatDate={formatDate} formatTime={formatTime} />
+              <div className="da-booking-mobile-list">
+                {paginatedData.data.map((booking, index) => <BookingCard key={booking.id} booking={booking} onView={openBooking} onCancel={setBookingToCancel} formatDate={formatDate} formatTime={formatTime} delay={index * 0.02} />)}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {totalPages > 1 && (
           <nav className="da-booking-pagination" aria-label="Bookings pages">
             <p>Showing {((page - 1) * limit) + 1}–{Math.min(page * limit, paginatedData?.count || 0)} of {paginatedData?.count || 0}</p>
             <div>
-              <Button type="button" variant="outline" disabled={page === 1} onClick={() => setPage((value) => value - 1)}><ChevronLeft size={16} /> Previous</Button>
+              <Button type="button" variant="outline" disabled={page === 1} onClick={() => changePage(page - 1)}><ChevronLeft size={16} /> Previous</Button>
               <span>Page {page} of {totalPages}</span>
-              <Button type="button" variant="outline" disabled={page === totalPages} onClick={() => setPage((value) => value + 1)}>Next <ChevronRight size={16} /></Button>
+              <Button type="button" variant="outline" disabled={page === totalPages} onClick={() => changePage(page + 1)}>Next <ChevronRight size={16} /></Button>
             </div>
           </nav>
         )}

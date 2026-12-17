@@ -5,7 +5,6 @@ import { Modal } from './Modal';
 import { FormInput } from './FormInput';
 import { FormSelect } from './FormSelect';
 import { FormTextarea } from './FormTextarea';
-import { Button } from './Button';
 import { ImageUploadField } from './ImageUploadField';
 import { toast } from 'sonner';
 import { 
@@ -17,25 +16,14 @@ import {
 import { useAdminGuard } from '@/hooks/useAdminGuard';
 import { canManageGallery, roleLabel } from '@/lib/adminPermissions';
 import { 
-  Image as ImageIcon, 
-  Edit2, 
-  Trash2, 
-  Plus, 
-  Star, 
-  Search, 
-  ShieldCheck, 
-  ShieldAlert, 
-  Eye, 
-  Calendar,
-  X,
-  SlidersHorizontal,
-  Sparkles
+  Image as ImageIcon, Edit2, Trash2, Plus, Star, Search, ShieldAlert, Eye,
+  Calendar, X, SlidersHorizontal, Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AdminLoadingFallback } from '../LoadingFallback';
 import { GalleryItem } from '@/schemas/gallery';
 import { AdminSelect } from './AdminSelect';
 import { useDelayedUndoDelete } from '@/hooks/useDelayedUndoDelete';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 const categoryOptions = [
   { value: 'weddings', label: 'Weddings' },
@@ -75,7 +63,7 @@ export default function GalleryModule() {
   const createMutation = useCreateGalleryItem();
   const updateMutation = useUpdateGalleryItem();
   const deleteMutation = useDeleteGalleryItem();
-  const { schedule: scheduleDelete } = useDelayedUndoDelete();
+  const { schedule: scheduleDelete, pendingKeys } = useDelayedUndoDelete();
 
   // Reset form helper
   const resetForm = () => {
@@ -165,6 +153,7 @@ export default function GalleryModule() {
   // Filter and sort images
   const filteredImages = useMemo(() => {
     let result = galleryImages.filter((img) => {
+      if (pendingKeys.includes(`gallery:${img.id}`)) return false;
       const matchesCategory = selectedCategory === 'all' || img.category === selectedCategory;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
@@ -198,7 +187,9 @@ export default function GalleryModule() {
     });
 
     return result;
-  }, [galleryImages, selectedCategory, searchQuery, sortBy]);
+  }, [galleryImages, pendingKeys, selectedCategory, searchQuery, sortBy]);
+
+  const displayedGalleryImages = galleryImages.filter((image) => !pendingKeys.includes(`gallery:${image.id}`));
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
@@ -259,19 +250,23 @@ export default function GalleryModule() {
         <button
           onClick={() => setSelectedCategory('all')}
           className={`gallery-lux-tab-btn ${selectedCategory === 'all' ? 'is-active' : ''}`}
+          style={{ position: 'relative', isolation: 'isolate' }}
         >
+          {selectedCategory === 'all' && <motion.span layoutId="gallery-category-pill" aria-hidden="true" className="gallery-lux-tab-pill" transition={SPRINGS.snappy} />}
           <span>All Photos</span>
-          <span className="gallery-lux-tab-count">{galleryImages.length}</span>
+          <span className="gallery-lux-tab-count">{displayedGalleryImages.length}</span>
         </button>
         {categoryOptions.map((cat) => {
-          const count = galleryImages.filter((img) => img.category === cat.value).length;
+          const count = displayedGalleryImages.filter((img) => img.category === cat.value).length;
           const isActive = selectedCategory === cat.value;
           return (
             <button
               key={cat.value}
               onClick={() => setSelectedCategory(cat.value)}
               className={`gallery-lux-tab-btn ${isActive ? 'is-active' : ''}`}
+              style={{ position: 'relative', isolation: 'isolate' }}
             >
+              {isActive && <motion.span layoutId="gallery-category-pill" aria-hidden="true" className="gallery-lux-tab-pill" transition={SPRINGS.snappy} />}
               <span>{cat.label}</span>
               <span className="gallery-lux-tab-count">{count}</span>
             </button>
@@ -334,12 +329,15 @@ export default function GalleryModule() {
             />
           ))
         ) : (
-          filteredImages.map((image, index) => (
+            <AnimatePresence initial={false}>
+            {filteredImages.map((image, index) => (
           <motion.div
             key={image.id || index}
+            layout
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.03, duration: 0.3 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ ...SPRINGS.snappy, delay: Math.min(index * 0.03, 0.25) }}
             className="gallery-lux-card"
           >
             {/* 16:10 Aspect Media Container */}
@@ -443,7 +441,9 @@ export default function GalleryModule() {
               </div>
             </div>
           </motion.div>
-        )))}
+            ))}
+            </AnimatePresence>
+        )}
       </div>
 
       {/* 6. Empty State */}

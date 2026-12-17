@@ -12,13 +12,14 @@ import { DateRangeFilter, DateRangePreset } from './types';
 import { toast } from 'sonner';
 
 const pageTransition = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
-  exit: { opacity: 0, y: -12, transition: { duration: 0.2 } },
+  enter: (direction: 1 | -1) => ({ opacity: 0, x: direction * 18 }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -18 }),
 };
 
 export const AnalyticsDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'bi' | 'showcase'>('bi');
+  const [tabDirection, setTabDirection] = useState<1 | -1>(1);
   const [dateFilter, setDateFilter] = useState<DateRangeFilter>({
     preset: 'all',
   });
@@ -36,6 +37,12 @@ export const AnalyticsDashboard: React.FC = () => {
     setDateFilter({ preset });
   };
 
+  const handleTabChange = (tab: 'bi' | 'showcase') => {
+    if (tab === activeTab) return;
+    setTabDirection(tab === 'showcase' ? 1 : -1);
+    setActiveTab(tab);
+  };
+
   const handleExport = () => {
     try {
       exportAnalyticsCSV(stats, chartData, categoryBreakdown);
@@ -49,7 +56,7 @@ export const AnalyticsDashboard: React.FC = () => {
     <div className="analytics-dashboard space-y-0">
       <AnalyticsHeader
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         dateFilter={dateFilter}
         onDateFilterChange={handleDateFilterChange}
         onExport={handleExport}
@@ -57,9 +64,10 @@ export const AnalyticsDashboard: React.FC = () => {
         isLoading={isLoading}
       />
 
-      <AnimatePresence mode="wait">
+      <div style={{ position: 'relative', overflowX: 'clip' }}>
+      <AnimatePresence mode="popLayout" initial={false} custom={tabDirection}>
         {activeTab === 'bi' ? (
-          <motion.div key="bi" {...pageTransition}>
+          <motion.div key="bi" custom={tabDirection} variants={pageTransition} initial="enter" animate="center" exit="exit" transition={{ type: 'spring', stiffness: 300, damping: 34 }}>
             <AnalyticsKPICards stats={stats} isLoading={isLoading} />
             <AnalyticsCharts
               chartData={chartData}
@@ -70,11 +78,12 @@ export const AnalyticsDashboard: React.FC = () => {
             />
           </motion.div>
         ) : (
-          <motion.div key="showcase" {...pageTransition}>
+          <motion.div key="showcase" custom={tabDirection} variants={pageTransition} initial="enter" animate="center" exit="exit" transition={{ type: 'spring', stiffness: 300, damping: 34 }}>
             <AnalyticsShowcaseEditor />
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 };

@@ -18,7 +18,7 @@ interface FacilityCardProps {
   index: number;
 }
 
-export function FacilityCard({ space }: FacilityCardProps) {
+export function FacilityCard({ space, index }: FacilityCardProps) {
   const Icon = getFacilityIcon(space.icon);
 
   // Parse comma-separated subtitles or tags
@@ -32,6 +32,9 @@ export function FacilityCard({ space }: FacilityCardProps) {
     <SpotlightSurface>
     <motion.div
       className="mobile-rail-card"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 34, delay: Math.min(index * 0.05, 0.25) }}
       whileTap={{ scale: 0.995 }}
       style={{
         background: '#FFFFFF',

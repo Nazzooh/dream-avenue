@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
 const UNDO_WINDOW_MS = 5_000;
@@ -11,8 +11,27 @@ type PendingDelete = {
 
 // Keep pending deletes alive if the user changes admin sections during the undo window.
 const pendingDeletes = new Map<string, PendingDelete>();
+const listeners = new Set<() => void>();
+const EMPTY_PENDING_KEYS: readonly string[] = [];
+let pendingKeysSnapshot: readonly string[] = EMPTY_PENDING_KEYS;
+
+function publishPendingKeys() {
+  pendingKeysSnapshot = [...pendingDeletes.keys()];
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getPendingKeys() {
+  return pendingKeysSnapshot;
+}
 
 export function useDelayedUndoDelete() {
+  const pendingKeys = useSyncExternalStore(subscribe, getPendingKeys, () => EMPTY_PENDING_KEYS);
+
   const schedule = useCallback((key: string, label: string, remove: () => Promise<unknown>) => {
     if (pendingDeletes.has(key)) return;
 
@@ -21,6 +40,7 @@ export function useDelayedUndoDelete() {
       if (!pending) return;
       window.clearTimeout(pending.timer);
       pendingDeletes.delete(key);
+      publishPendingKeys();
       toast.dismiss(pending.toastId);
       toast.success(`Deletion cancelled for ${label}`);
     };
@@ -31,7 +51,9 @@ export function useDelayedUndoDelete() {
     });
 
     const timer = window.setTimeout(async () => {
+      if (!pendingDeletes.has(key)) return;
       pendingDeletes.delete(key);
+      publishPendingKeys();
       toast.dismiss(toastId);
       try {
         await remove();
@@ -41,7 +63,8 @@ export function useDelayedUndoDelete() {
     }, UNDO_WINDOW_MS);
 
     pendingDeletes.set(key, { timer, toastId, cancel });
+    publishPendingKeys();
   }, []);
 
-  return { schedule };
+  return { schedule, pendingKeys };
 }

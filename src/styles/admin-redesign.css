@@ -270,10 +270,9 @@
 }
 
 .sidebar-lux-link.active {
-  background: var(--lux-olive-light);
+  background: transparent;
   color: var(--lux-olive);
   font-weight: 650;
-  box-shadow: var(--lux-shadow-xs);
 }
 
 .sidebar-lux-link.active::before {
@@ -813,10 +812,20 @@
 }
 
 .gallery-lux-tab-btn.is-active {
-  background: #1B221B;
+  background: transparent;
   color: #FFFFFF;
   border-color: #1B221B;
+  box-shadow: none;
+}
+
+.gallery-lux-tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #1B221B;
   box-shadow: 0 4px 14px rgba(27, 34, 27, 0.2);
+  pointer-events: none;
 }
 
 .gallery-lux-tab-count {
@@ -1254,9 +1263,19 @@
 }
 
 .media-header-tab-btn.active {
-  background: #FFFFFF;
+  background: transparent;
   color: var(--lux-ink);
+  box-shadow: none;
+}
+
+.media-header-tab-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #FFFFFF;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
 }
 
 /* Modal Grid: Touch-optimized */

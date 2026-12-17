@@ -28,12 +28,19 @@ function requestFingerprint(payload: Omit<BookingPayload, 'request_token'>): str
 }
 
 export async function createBooking(payload: BookingPayload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Enter valid booking details.');
+  }
+
   const normalizedPayload = {
     ...payload,
     full_name: typeof payload.full_name === 'string' ? payload.full_name.trim() : payload.full_name,
     mobile: normalizeBookingMobile(payload.mobile),
-    email: typeof payload.email === 'string' ? payload.email.trim() || null : null,
-    terms_version: payload.terms_version || BOOKING_TERMS_VERSION,
+    email: typeof payload.email === 'string' ? payload.email.trim() : payload.email,
+    terms_version: payload.terms_version === undefined ? BOOKING_TERMS_VERSION : payload.terms_version,
+    package_id: typeof payload.package_id === 'string' && !payload.package_id.trim()
+      ? null
+      : payload.package_id ?? null,
   };
   const validationError = validateBookingInput(normalizedPayload);
   if (validationError) throw new Error(validationError);
@@ -51,7 +58,7 @@ export async function createBooking(payload: BookingPayload) {
     start_time: normalizedPayload.start_time,
     end_time: normalizedPayload.end_time,
     guest_count: normalizedPayload.guest_count,
-    package_id: payload.package_id ?? null,
+    package_id: normalizedPayload.package_id ?? null,
     special_requests: payload.special_requests?.trim() || null,
     email: normalizedPayload.email,
     additional_notes: payload.additional_notes?.trim() || null,

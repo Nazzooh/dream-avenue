@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, UtensilsCrossed, Palette, Sparkles, ShieldCheck, Leaf, Zap } from 'lucide-react';
 import { usePublicPreferences } from '@/context/PublicPreferences';
 import { FAQ_ITEMS, type FAQItem } from '@/constants/faq';
+import { SPRINGS } from '@/components/motion/motionPresets';
 
 const faqIconMap: Record<FAQItem['id'], typeof Sparkles> = {
   cleaning: Sparkles,
@@ -128,7 +129,7 @@ export function FAQ() {
 
                   <motion.div
                     animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.25 }}
+                    transition={SPRINGS.snappy}
                     style={{ color: isOpen ? '#537517' : '#737E72', flexShrink: 0 }}
                   >
                     <ChevronDown size={20} />

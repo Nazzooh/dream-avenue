@@ -62,7 +62,6 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   chartData,
   categoryBreakdown,
   dayOfWeekDistribution,
-  totalRevenue,
   totalBookings,
 }) => {
   const [chartMetric, setChartMetric] = useState<'revenue' | 'bookings'>('revenue');
@@ -83,8 +82,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 {chartMetric === 'revenue' ? 'Revenue flow' : 'Booking volume'} over time
               </CardDescription>
             </div>
-            <Tabs value={chartMetric} onValueChange={(v) => setChartMetric(v as 'revenue' | 'bookings')}>
-               <TabsList className="h-8 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+            <Tabs value={chartMetric} onValueChange={(v: string) => setChartMetric(v as 'revenue' | 'bookings')}>
+               <TabsList layoutId="analytics-chart-tabs" className="h-8 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
                  <TabsTrigger value="revenue" className="h-7 rounded-md px-3 text-[10px] font-semibold data-[state=active]:bg-white data-[state=active]:shadow-sm">
                   Revenue
                 </TabsTrigger>
@@ -111,7 +110,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                   type="number"
                   scale="time"
                   domain={['dataMin', 'dataMax']}
-                  tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  tickFormatter={(value: number) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   tick={{ fill: '#64748B', fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}

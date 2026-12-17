@@ -9,7 +9,11 @@ import { isAdminRole } from '../lib/adminPermissions';
 import { queryClient } from '../lib/queryClient';
 
 const STORAGE_KEY = 'da_admin_guard_cache_v2';
-const SB_TOKEN_KEY = 'sb-njxtiaokvgoaxjcrnxzo-auth-token';
+try {
+  localStorage.removeItem(STORAGE_KEY);
+} catch {
+  // Storage can be unavailable in private or restricted browsing contexts.
+}
 const STALE_THRESHOLD_MS = 30_000; // Skip redundant refreshes if last verified < 30s ago
 let lastVerifiedAt = 0;
 
@@ -23,33 +27,16 @@ export interface AdminGuardState {
   profileError: Error | null;
 }
 
-// 1. Initial State from localStorage (instant synchronous hydration on mount/navigation)
-let globalState: AdminGuardState = (() => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.profile && parsed?.user && isAdminRole(parsed.profile.role)) {
-        return {
-          loading: false,
-          verified: true,
-          isAdmin: true,
-          user: parsed.user,
-          profile: parsed.profile,
-          profileError: null,
-        };
-      }
-    }
-  } catch {}
-  return {
-    loading: true,
-    verified: false,
-    isAdmin: false,
-    user: null,
-    profile: null,
-    profileError: null,
-  };
-})();
+// Never trust localStorage alone for verified/admin status. Require a live
+// Supabase session and a current database profile before rendering admin pages.
+let globalState: AdminGuardState = {
+  loading: true,
+  verified: false,
+  isAdmin: false,
+  user: null,
+  profile: null,
+  profileError: null,
+};
 
 const listeners = new Set<(state: AdminGuardState) => void>();
 
@@ -59,14 +46,6 @@ function emitChange() {
 
 function updateGlobalState(updates: Partial<AdminGuardState>) {
   globalState = { ...globalState, ...updates };
-  if (globalState.profile && globalState.user) {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ profile: globalState.profile, user: globalState.user })
-      );
-    } catch {}
-  }
   emitChange();
 }
 
@@ -146,10 +125,15 @@ export async function refreshAdminSession(passedSession?: any): Promise<AdminGua
       try {
         userProfile = await Promise.race([profilePromise, profileTimeoutPromise]);
       } catch (profileErr) {
-        console.debug('Profile fetch latency, falling back to cached profile if present:', profileErr);
-        if (globalState.profile && globalState.isAdmin) {
-          userProfile = globalState.profile;
-        }
+        updateGlobalState({
+          loading: false,
+          verified: true,
+          isAdmin: false,
+          user: session.user,
+          profile: null,
+          profileError: profileErr instanceof Error ? profileErr : new Error('Profile verification failed'),
+        });
+        return globalState;
       }
 
       if (!userProfile) {
@@ -216,7 +200,7 @@ function ensureAuthListener() {
           }
         });
       }, 0);
-    } else if (event === 'SIGNED_OUT' || event === 'TOKEN_REFRESH_FAILED') {
+    } else if (event === 'SIGNED_OUT') {
       clearGlobalState();
       queryClient.clear();
     }
@@ -225,7 +209,8 @@ function ensureAuthListener() {
 
 /**
  * Hook to check admin access.
- * Returns shared, synchronous cached state instantly on mount and route changes.
+ * Returns shared in-memory state on navigation, then verifies a fresh session
+ * and database profile after a page reload before exposing admin content.
  */
 export function useAdminGuard() {
   const [state, setState] = useState<AdminGuardState>(globalState);

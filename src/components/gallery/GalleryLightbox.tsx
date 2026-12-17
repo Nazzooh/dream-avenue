@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 import { slideDirectionVariants } from '@/components/motion/motionPresets';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -43,10 +44,12 @@ export function GalleryLightbox({
           }}
           onClick={onClose}
         >
-          <button
+          <motion.button
             type="button"
             onClick={onClose}
             aria-label="Close lightbox"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRINGS.tactile}
             style={{
               position: 'absolute',
               top: '24px',
@@ -64,15 +67,17 @@ export function GalleryLightbox({
             }}
           >
             <X size={24} />
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onPrev();
             }}
             aria-label="Previous photo"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRINGS.tactile}
             style={{
               position: 'absolute',
               left: '24px',
@@ -89,14 +94,14 @@ export function GalleryLightbox({
             }}
           >
             <ChevronLeft size={28} />
-          </button>
+          </motion.button>
 
           <motion.div
             layoutId={`gallery-image-${currentImage.id || currentIndex}`}
             style={{ maxWidth: '900px', maxHeight: '80vh', position: 'relative' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <AnimatePresence custom={direction} mode="wait" initial={false}>
+            <AnimatePresence custom={direction} mode="popLayout" initial={false}>
               <motion.img
                 key={currentImage.id || currentIndex}
                 src={currentImage.image_url}
@@ -136,13 +141,15 @@ export function GalleryLightbox({
             )}
           </motion.div>
 
-          <button
+          <motion.button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onNext();
             }}
             aria-label="Next photo"
+            whileTap={{ scale: 0.9 }}
+            transition={SPRINGS.tactile}
             style={{
               position: 'absolute',
               right: '24px',
@@ -159,7 +166,7 @@ export function GalleryLightbox({
             }}
           >
             <ChevronRight size={28} />
-          </button>
+          </motion.button>
         </motion.div>
       )}
     </AnimatePresence>

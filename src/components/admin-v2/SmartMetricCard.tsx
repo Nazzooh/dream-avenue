@@ -2,9 +2,10 @@
 // Enhanced Admin Analytics Dashboard - Smart Metrics Visualization
 // Features: Animated progress rings, real-time glow sync, interactive tooltips
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { LucideIcon, Info, Zap } from 'lucide-react';
+import { RollingNumber } from '@/components/motion/RollingNumber';
 
 interface SmartMetricCardProps {
   title: string;
@@ -35,42 +36,17 @@ export function SmartMetricCard({
   showProgressRing = false,
   delay = 0,
 }: SmartMetricCardProps) {
-  const [displayValue, setDisplayValue] = useState(0);
   const [showTooltip, setShowTooltip] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [hasGlowed, setHasGlowed] = useState(false);
   const previousValue = useRef(value);
+  const reducedMotion = useReducedMotion();
 
   // Fade in animation
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), delay);
     return () => clearTimeout(timer);
   }, [delay]);
-
-  // Animated counter
-  useEffect(() => {
-    const duration = 1500;
-    const startTime = performance.now();
-    const startValue = displayValue;
-    const endValue = value;
-
-    const animate = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      
-      // Easing function (ease-out-cubic)
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-      const currentValue = Math.floor(startValue + (endValue - startValue) * easeProgress);
-      
-      setDisplayValue(currentValue);
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-
-    requestAnimationFrame(animate);
-  }, [value]);
 
   // Glow effect when value changes
   useEffect(() => {
@@ -84,7 +60,7 @@ export function SmartMetricCard({
   }, [value]);
 
   // Calculate progress percentage
-  const percentage = showProgressRing ? (value / maxValue) * 100 : 0;
+  const percentage = showProgressRing && maxValue > 0 ? Math.min(100, Math.max(0, (value / maxValue) * 100)) : 0;
   const circumference = 2 * Math.PI * 70; // radius = 70
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
@@ -294,10 +270,9 @@ export function SmartMetricCard({
         {/* Value with animated counter */}
         <div style={{ marginBottom: showProgressRing ? '24px' : '0' }}>
           <motion.div
-            key={displayValue}
-            initial={{ scale: 1.1, opacity: 0.8 }}
+            initial={reducedMotion ? false : { scale: 1.04, opacity: 0.8 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: reducedMotion ? 0 : 0.3 }}
             style={{
               fontSize: '3rem',
               fontWeight: '800',
@@ -306,7 +281,7 @@ export function SmartMetricCard({
               fontFamily: 'Poppins, sans-serif',
             }}
           >
-            {displayValue.toLocaleString()}
+            <RollingNumber value={value} format={(current) => Math.floor(current).toLocaleString('en-IN')} duration={1.5} />
             <span style={{ fontSize: '2rem', opacity: 0.7 }}>{unit}</span>
           </motion.div>
         </div>
@@ -353,7 +328,7 @@ export function SmartMetricCard({
                 strokeDasharray={circumference}
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset }}
-                transition={{ duration: 1.5, ease: 'easeOut' }}
+                transition={{ duration: reducedMotion ? 0 : 1.5, ease: 'easeOut' }}
                 style={{
                   filter: `drop-shadow(0 0 12px ${glowColor}60)`,
                 }}

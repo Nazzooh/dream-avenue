@@ -191,6 +191,7 @@ export function Navbar() {
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="navbar-mobile-toggle"
                 aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isMobileMenuOpen}
                 whileTap={{ scale: 0.92 }}
                 style={{
                   background: 'transparent',
@@ -198,9 +199,11 @@ export function Navbar() {
                   color: 'var(--hall-ink)',
                   cursor: 'pointer',
                   display: 'none',
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
-                <AnimatePresence mode="wait" initial={false}>
+                <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
                     key={isMobileMenuOpen ? 'close' : 'menu'}
                     initial={{ opacity: 0, rotate: -35, scale: 0.72 }}

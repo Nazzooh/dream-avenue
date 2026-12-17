@@ -1,6 +1,8 @@
 // src/components/admin-v2/MediaLibraryModal.tsx
 import { useState, useMemo } from 'react';
 import { X, Search } from 'lucide-react';
+import { motion } from 'motion/react';
+import { SPRINGS } from '@/components/motion/motionPresets';
 import { MediaGrid } from './MediaGrid';
 import { MediaDropzone } from './MediaDropzone';
 import { Modal } from './Modal';
@@ -190,7 +192,9 @@ export function MediaLibraryModal({
               type="button"
               onClick={() => setActiveTab('library')}
               className={`media-header-tab-btn ${activeTab === 'library' ? 'active' : ''}`}
+              style={{ position: 'relative', isolation: 'isolate' }}
             >
+              {activeTab === 'library' && <motion.span layoutId="media-library-tab-pill" aria-hidden="true" className="media-header-tab-pill" transition={SPRINGS.snappy} />}
               <span>Browse Library</span>
               <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-semibold ml-1">
                 {mediaItems.length}
@@ -200,7 +204,9 @@ export function MediaLibraryModal({
               type="button"
               onClick={() => setActiveTab('upload')}
               className={`media-header-tab-btn ${activeTab === 'upload' ? 'active' : ''}`}
+              style={{ position: 'relative', isolation: 'isolate' }}
             >
+              {activeTab === 'upload' && <motion.span layoutId="media-library-tab-pill" aria-hidden="true" className="media-header-tab-pill" transition={SPRINGS.snappy} />}
               <span>Upload New</span>
             </button>
           </div>
