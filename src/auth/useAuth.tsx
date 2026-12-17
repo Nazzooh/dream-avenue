@@ -21,7 +21,13 @@ export function useAuth() {
       password,
     });
     if (error) throw error;
-    await refreshAdminSession(data.session);
+    const access = await refreshAdminSession(data.session);
+    if (!data.user?.email_confirmed_at || !access.verified || !access.isAdmin || access.user?.id !== data.user.id) {
+      await supabase.auth.signOut({ scope: 'local' });
+      if (!data.user?.email_confirmed_at) throw new Error('Email not confirmed');
+      if (access.profileError) throw new Error('Staff access could not be verified. Please try again.');
+      throw new Error('This account does not have staff access. Contact your administrator.');
+    }
     return data;
   }, []);
 
